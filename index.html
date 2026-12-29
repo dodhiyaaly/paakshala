@@ -1173,22 +1173,61 @@ function getActiveAppsScriptUrl(){
   return sc.enabled ? sc.appsScriptUrl : '';
 }
 function computeMifflinTargets(opts){
-  const weightKg = Number(opts.weightKg) || 70;
-  const heightCm = Number(opts.heightCm) || 170;
+  const weightKg = Math.max(30, Number(opts.weightKg) || 70);
+  const heightCm = Math.max(120, Number(opts.heightCm) || 170);
   const age = Math.max(14, Math.min(99, Number(opts.age) || 30));
   const isMale = opts.sex !== 'female';
-  const actMap = { sedentary:1.2, light:1.375, moderate:1.55, active:1.725, very_active:1.9 };
-  const mult = actMap[opts.activity] || 1.55;
-  const bmr = Math.round(10 * weightKg + 6.25 * heightCm - 5 * age + (isMale ? 5 : -161));
+  const bfRaw = Number(opts.bodyFatPct);
+  const useKatch = Number.isFinite(bfRaw) && bfRaw >= 5 && bfRaw <= 60;
+  const lbmKg = useKatch ? weightKg * (1 - bfRaw / 100) : null;
+  const bmr = useKatch
+    ? Math.round(370 + 21.6 * lbmKg)
+    : Math.round(10 * weightKg + 6.25 * heightCm - 5 * age + (isMale ? 5 : -161));
+  const formulaName = useKatch ? 'Katch-McArdle' : 'Mifflin-St Jeor';
+
+  // Calibrated real-world activity multipliers (prevents over-estimation for desk jobs)
+  const actMap = { sedentary: 1.18, light: 1.28, moderate: 1.38, active: 1.52, very_active: 1.68 };
+  const mult = actMap[opts.activity] || 1.38;
   const tdee = Math.round(bmr * mult);
-  const deltaMap = { lose: -450, maintain: 0, gain: 300 };
-  const cal = Math.max(1200, Math.round((tdee + (deltaMap[opts.goal] || 0)) / 10) * 10);
-  const pro = Math.round(Math.max(weightKg * (opts.goal === 'lose' ? 1.8 : 1.6), cal * 0.25 / 4));
-  const fat = Math.round(cal * 0.27 / 9);
-  const carb = Math.max(40, Math.round((cal - pro * 4 - fat * 9) / 4));
-  const fib = Math.max(20, Math.round((cal / 1000) * 14));
-  const sug = Math.min(45, Math.max(25, Math.round(cal * 0.065 / 4)));
-  return { bmr, tdee, targets: { cal, pro, carb, fat, fib, sug } };
+
+  const goal = opts.goal || 'maintain';
+  const floorCal = isMale ? 1500 : 1200;
+  let goalLabel = 'Maintain';
+  let rawCal = tdee;
+  if(goal === 'lose'){
+    const deficit = Math.min(750, Math.max(400, Math.round(tdee * 0.20)));
+    rawCal = tdee - deficit;
+    goalLabel = 'Steady cut';
+  } else if(goal === 'lose_slow'){
+    const deficit = Math.min(350, Math.max(250, Math.round(tdee * 0.11)));
+    rawCal = tdee - deficit;
+    goalLabel = 'Slow cut';
+  } else if(goal === 'gain_slow'){
+    const surplus = Math.min(350, Math.max(250, Math.round(tdee * 0.11)));
+    rawCal = tdee + surplus;
+    goalLabel = 'Lean build';
+  } else if(goal === 'gain'){
+    rawCal = tdee + 475;
+    goalLabel = 'Gain weight';
+  }
+  const cal = Math.max(floorCal, Math.round(rawCal / 10) * 10);
+
+  // Evidence-based macros (adjusted reference weight when BMI > 27)
+  const hM = heightCm / 100;
+  const bmi = weightKg / (hM * hM);
+  const adjWeightKg = bmi > 27 ? 25 * (hM * hM) : weightKg;
+  const isGain = goal === 'gain' || goal === 'gain_slow';
+  const isCut = goal === 'lose' || goal === 'lose_slow';
+  const pro = Math.round(isGain
+    ? adjWeightKg * 1.8
+    : Math.max(adjWeightKg * 1.6, isCut ? (cal * 0.29 / 4) : 0));
+  const fat = Math.round(Math.max(adjWeightKg * 0.65, cal * 0.27 / 9));
+  const carb = Math.max(50, Math.round((cal - pro * 4 - fat * 9) / 4));
+  const fib = Math.min(40, Math.max(25, Math.round((cal / 1000) * 14)));
+  const sug = isMale ? 36 : 25;
+
+  const summaryLine = `Estimated resting burn: ${bmr.toLocaleString()} kcal · Daily maintenance: ${tdee.toLocaleString()} kcal · ${goalLabel}: ~${cal.toLocaleString()} kcal`;
+  return { bmr, tdee, mult, formulaName, goalLabel, summaryLine, targets: { cal, pro, carb, fat, fib, sug } };
 }
 
 function csvEscape(v){
@@ -3223,9 +3262,11 @@ function openCreateProfileSheet(){
         <div class="field">
           <label>Goal</label>
           <select class="input" id="npGoal">
-            <option value="lose">Lose Weight (-450 kcal)</option>
-            <option value="maintain" selected>Maintain Weight</option>
-            <option value="gain">Build Muscle (+300 kcal)</option>
+            <option value="lose">Lose weight (steady, ~0.5 kg / wk)</option>
+            <option value="lose_slow">Lose slowly (~0.25 kg / wk)</option>
+            <option value="maintain" selected>Maintain weight</option>
+            <option value="gain_slow">Gain slowly (lean build)</option>
+            <option value="gain">Gain weight</option>
           </select>
         </div>
         <div class="field">
@@ -3243,11 +3284,11 @@ function openCreateProfileSheet(){
         <div class="field" style="grid-column:1/-1">
           <label>Activity Level</label>
           <select class="input" id="npActivity">
-            <option value="sedentary">Sedentary (desk job, little exercise)</option>
-            <option value="light">Light (1–3 days/week)</option>
-            <option value="moderate" selected>Moderate (3–5 days/week)</option>
-            <option value="active">Active (6–7 days/week)</option>
-            <option value="very_active">Very Active (physical job / 2x training)</option>
+            <option value="sedentary">Sedentary — desk job, mostly sitting (&lt;5k steps)</option>
+            <option value="light">Lightly active — desk job + walks or 1–2 workouts/wk (5–7.5k steps)</option>
+            <option value="moderate" selected>Moderately active — desk job + 8–10k steps or 3–5 workouts/wk</option>
+            <option value="active">Very active — on your feet + 5–6 intense workouts/wk (10–12.5k+ steps)</option>
+            <option value="very_active">Extra active — heavy physical job or daily athletic training</option>
           </select>
         </div>
       </div>
@@ -3269,7 +3310,6 @@ function openCreateProfileSheet(){
         <div style="font-size:9.5px;color:#BDD4C7;margin-top:6px" id="npPlanHint">Tap any number above to customize. Updates automatically if you change your stats.</div>
       </div>
 
-      <div class="eyebrow" style="margin:10px 0 4px">Where Should Your Data Be Saved?</div>
       
       <div id="npStorageNote" class="muted" style="font-size:10.5px;margin-bottom:10px;line-height:1.35">Your data stays privately on your phone — save a backup copy anytime in Settings.</div>
 
@@ -3901,6 +3941,7 @@ function openWelcomeFlow(startStep){
     inches: 8,
     weightUnit: 'kg',
     weight: 72,
+    bodyFatPct: '',
     activity: 'moderate',
     goal: 'maintain',
     trainingDays: 4,
@@ -3922,7 +3963,7 @@ function openWelcomeFlow(startStep){
   function recalcDraft(force){
     const calc = computeMifflinTargets({
       sex: draft.sex, age: draft.age, heightCm: getDraftHeightCm(),
-      weightKg: getDraftWeightKg(), activity: draft.activity, goal: draft.goal
+      weightKg: getDraftWeightKg(), bodyFatPct: draft.bodyFatPct, activity: draft.activity, goal: draft.goal
     });
     if(force || !draft.manualOverride) draft.targets = Object.assign({}, calc.targets);
     return calc;
@@ -4008,20 +4049,26 @@ function openWelcomeFlow(startStep){
             <label>Weight <span class="unit-seg"><button type="button" id="wWkg" class="${draft.weightUnit==='kg'?'active':''}">kg</button><button type="button" id="wWlb" class="${draft.weightUnit==='lbs'?'active':''}">lbs</button></span></label>
             <input class="input" type="number" inputmode="decimal" id="wWeight" value="${draft.weight}" step="0.5">
           </div>
-          <div class="field"><label>Activity</label>
+          <div class="field" style="grid-column:1/-1">
+            <label>Body fat % (optional)</label>
+            <input class="input" type="number" inputmode="decimal" id="wBodyFat" value="${draft.bodyFatPct}" min="5" max="60" step="0.5" placeholder="Optional — for a sharper estimate">
+          </div>
+          <div class="field" style="grid-column:1/-1"><label>Daily Activity</label>
             <select class="input" id="wActivity">
-              <option value="sedentary" ${draft.activity==='sedentary'?'selected':''}>Sedentary</option>
-              <option value="light" ${draft.activity==='light'?'selected':''}>Light (1–3d)</option>
-              <option value="moderate" ${draft.activity==='moderate'?'selected':''}>Moderate (3–5d)</option>
-              <option value="active" ${draft.activity==='active'?'selected':''}>Active (6–7d)</option>
-              <option value="very_active" ${draft.activity==='very_active'?'selected':''}>Very Active</option>
+              <option value="sedentary" ${draft.activity==='sedentary'?'selected':''}>Sedentary — desk job, mostly sitting (&lt;5k steps)</option>
+              <option value="light" ${draft.activity==='light'?'selected':''}>Lightly active — desk job + walks or 1–2 workouts/wk (5–7.5k steps)</option>
+              <option value="moderate" ${draft.activity==='moderate'?'selected':''}>Moderately active — desk job + 8–10k steps or 3–5 workouts/wk</option>
+              <option value="active" ${draft.activity==='active'?'selected':''}>Very active — on your feet + 5–6 intense workouts/wk (10–12.5k+ steps)</option>
+              <option value="very_active" ${draft.activity==='very_active'?'selected':''}>Extra active — heavy physical job or daily athletic training</option>
             </select>
           </div>
-          <div class="field"><label>Goal</label>
+          <div class="field" style="grid-column:1/-1"><label>Goal</label>
             <select class="input" id="wGoal">
-              <option value="lose" ${draft.goal==='lose'?'selected':''}>Lose Weight</option>
-              <option value="maintain" ${draft.goal==='maintain'?'selected':''}>Maintain</option>
-              <option value="gain" ${draft.goal==='gain'?'selected':''}>Build Muscle</option>
+              <option value="lose" ${draft.goal==='lose'?'selected':''}>Lose weight (steady, ~0.5 kg / wk)</option>
+              <option value="lose_slow" ${draft.goal==='lose_slow'?'selected':''}>Lose slowly (~0.25 kg / wk)</option>
+              <option value="maintain" ${draft.goal==='maintain'?'selected':''}>Maintain weight</option>
+              <option value="gain_slow" ${draft.goal==='gain_slow'?'selected':''}>Gain slowly (lean build)</option>
+              <option value="gain" ${draft.goal==='gain'?'selected':''}>Gain weight</option>
             </select>
           </div>
         </div>
@@ -4031,7 +4078,7 @@ function openWelcomeFlow(startStep){
             <div style="font-size:9.5px;text-transform:uppercase;letter-spacing:0.08em;color:#86EFAC;font-weight:800">Recommended Daily Plan (Editable)</div>
             <button type="button" class="plan-reset-btn" id="wResetPlanBtn">↺ Reset</button>
           </div>
-          <div id="wBmrTdeeLine" style="font-size:10px;color:#D7EAE0;margin-top:2px">BMR ${calc.bmr.toLocaleString()} kcal · TDEE ${calc.tdee.toLocaleString()} kcal</div>
+          <div id="wBmrTdeeLine" style="font-size:10.5px;color:#D7EAE0;margin-top:3px;line-height:1.35">${esc(calc.summaryLine)}</div>
           <div class="plan-edit-grid">
             <div class="plan-edit-cell"><input type="number" inputmode="numeric" id="wTCal" value="${draft.targets.cal}"><span>kcal</span></div>
             <div class="plan-edit-cell"><input type="number" inputmode="numeric" id="wTPro" value="${draft.targets.pro}"><span>Protein g</span></div>
@@ -4073,7 +4120,7 @@ function openWelcomeFlow(startStep){
       function syncPlanInputs(force){
         const c = recalcDraft(force);
         const bl = body.querySelector('#wBmrTdeeLine');
-        if(bl) bl.textContent = `BMR ${c.bmr.toLocaleString()} kcal · TDEE ${c.tdee.toLocaleString()} kcal`;
+        if(bl) bl.textContent = c.summaryLine;
         if(force || !draft.manualOverride){
           body.querySelector('#wTCal').value = draft.targets.cal;
           body.querySelector('#wTPro').value = draft.targets.pro;
@@ -4093,6 +4140,7 @@ function openWelcomeFlow(startStep){
       body.querySelector('#wFt').addEventListener('input', e => { draft.ft = Number(e.target.value)||5; syncPlanInputs(false); });
       body.querySelector('#wIn').addEventListener('input', e => { draft.inches = Number(e.target.value)||0; syncPlanInputs(false); });
       body.querySelector('#wWeight').addEventListener('input', e => { draft.weight = Number(e.target.value)||72; syncPlanInputs(false); });
+      const wbf = body.querySelector('#wBodyFat'); if(wbf) wbf.addEventListener('input', e => { draft.bodyFatPct = e.target.value.trim(); syncPlanInputs(false); });
       body.querySelector('#wActivity').addEventListener('change', e => { draft.activity = e.target.value; syncPlanInputs(false); });
       function syncWorkoutBox(){
         const wp = computeWorkoutPlan(draft.trainingDays, draft.experience, draft.goal);
