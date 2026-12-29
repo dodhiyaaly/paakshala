@@ -606,6 +606,145 @@ html, body { max-width: 100%; overflow-x: hidden; }
   .profile-chip { max-width: 112px; padding: 4px 8px; font-size: 10.5px; }
 }
 
+
+/* === PAAKSHALA V3 ADDITIONS === */
+.plan-edit-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px;
+}
+.plan-edit-cell {
+  background: rgba(255,255,255,0.11); border: 1px solid rgba(255,255,255,0.18);
+  border-radius: 10px; padding: 6px 5px; text-align: center;
+}
+.plan-edit-cell input {
+  width: 100%; background: transparent; border: none; color: #86EFAC;
+  font-size: 16px; font-weight: 800; text-align: center; outline: none;
+  padding: 2px 0; font-variant-numeric: tabular-nums;
+}
+.plan-edit-cell input:focus {
+  background: rgba(255,255,255,0.14); border-radius: 6px;
+}
+.plan-edit-cell span {
+  display: block; font-size: 9px; color: #D7EAE0; text-transform: uppercase;
+  letter-spacing: 0.05em; font-weight: 700; margin-top: 1px;
+}
+.plan-meta-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap;
+}
+.plan-reset-btn {
+  background: rgba(255,255,255,0.14); color: #FAF8F5; border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 999px; font-size: 9.5px; font-weight: 700; padding: 3px 8px; cursor: pointer;
+}
+.plan-reset-btn:hover { background: rgba(255,255,255,0.24); }
+.storage-opts { display: flex; flex-direction: column; gap: 7px; margin: 8px 0 10px; }
+.storage-card {
+  display: flex; align-items: flex-start; gap: 9px; padding: 10px 11px;
+  border: 1.5px solid var(--line); border-radius: 12px; background: #fff; cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.storage-card.active { border-color: var(--sage); background: #F4F9F6; }
+.storage-card input[type="radio"] { margin-top: 2px; accent-color: var(--sage); flex-shrink: 0; }
+.storage-card-title { font-size: 12.5px; font-weight: 700; color: var(--ink); }
+.storage-card-sub { font-size: 10.5px; color: var(--ink-3); line-height: 1.32; margin-top: 2px; }
+.storage-panel {
+  background: #FAF8F5; border: 1px solid var(--line); border-radius: 12px;
+  padding: 10px 11px; margin: 6px 0 12px;
+}
+.sql-box {
+  background: #1B2822; color: #D7EAE0; border-radius: 10px; padding: 8px 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 9.5px;
+  overflow-x: auto; white-space: pre; line-height: 1.4; margin-top: 6px;
+}
+.status-chip {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 700;
+  padding: 3px 8px; border-radius: 999px; background: #EFECE6; color: var(--ink-2);
+}
+.status-chip.ok { background: #EAF3EE; color: #2F6F4E; }
+.status-chip.warn { background: #FDF5E6; color: #9A6700; }
+
+
+/* === PAAKSHALA V4: CALM 3-STEP WELCOME OVERLAY === */
+.welcome-overlay {
+  position: fixed; inset: 0; z-index: 260;
+  background: linear-gradient(165deg, #1E3A2F 0%, #244538 42%, #FAF8F5 42%, #FAF8F5 100%);
+  display: none; flex-direction: column;
+  overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding: max(18px, env(safe-area-inset-top)) 18px max(24px, env(safe-area-inset-bottom));
+}
+.welcome-overlay.open { display: flex; }
+.welcome-inner {
+  width: 100%; max-width: 410px; margin: 0 auto;
+  display: flex; flex-direction: column; flex: 1;
+}
+.welcome-dots {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  margin-bottom: 16px;
+}
+.w-dot {
+  width: 8px; height: 8px; border-radius: 999px;
+  background: rgba(255,255,255,0.3); transition: all .2s ease;
+}
+.w-dot.active { width: 24px; background: #86EFAC; }
+.w-dot.done { background: #86EFAC; }
+.w-card {
+  background: #fff; border-radius: 24px; padding: 22px 18px;
+  box-shadow: 0 18px 42px rgba(20, 42, 33, 0.14);
+  border: 1px solid rgba(30, 58, 47, 0.08);
+  flex: 1; display: flex; flex-direction: column;
+}
+.w-logo {
+  width: 54px; height: 54px; border-radius: 16px;
+  background: linear-gradient(135deg, #1E3A2F, #2F5C4A);
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 14px; box-shadow: 0 10px 22px rgba(30,58,47,0.22);
+}
+.w-title {
+  font-family: Georgia, serif; font-size: 26px; font-weight: 700;
+  color: var(--ink); text-align: center; line-height: 1.15;
+}
+.w-sub {
+  font-size: 13px; color: var(--ink-2); text-align: center;
+  line-height: 1.45; margin: 8px auto 18px; max-width: 310px;
+}
+.w-features { display: flex; flex-direction: column; gap: 10px; margin-bottom: 22px; }
+.w-feat {
+  display: flex; align-items: center; gap: 11px;
+  padding: 11px 12px; border-radius: 14px; background: #FAF8F5;
+  border: 1px solid var(--line);
+}
+.w-feat-ico {
+  width: 34px; height: 34px; border-radius: 10px;
+  background: #EAF3EE; color: var(--forest);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; flex-shrink: 0;
+}
+.w-feat b { font-size: 12.5px; color: var(--ink); display: block; }
+.w-feat span { font-size: 11px; color: var(--ink-3); display: block; margin-top: 1px; }
+.w-country-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;
+}
+.w-country-card {
+  border: 1.5px solid var(--line); border-radius: 14px; padding: 11px 10px;
+  text-align: center; background: #FAF8F5; cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.w-country-card.active { border-color: var(--sage); background: #EAF3EE; }
+.w-country-card .flag { font-size: 20px; display: block; margin-bottom: 3px; }
+.w-country-card b { font-size: 12.5px; color: var(--ink); display: block; }
+.w-country-card span { font-size: 9.5px; color: var(--ink-3); display: block; margin-top: 1px; }
+.w-nav-row {
+  display: flex; gap: 8px; margin-top: auto; padding-top: 14px;
+}
+.w-link-btn {
+  background: transparent; border: none; color: var(--forest);
+  font-size: 12.5px; font-weight: 700; cursor: pointer; padding: 8px 4px;
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.reg-switch-lbl {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 11px; font-weight: 700; color: var(--ink-2); cursor: pointer;
+}
+.reg-switch-lbl input { accent-color: var(--sage); width: 15px; height: 15px; }
+
 </style>
 </head>
 <body>
@@ -663,11 +802,11 @@ html, body { max-width: 100%; overflow-x: hidden; }
         </div>
 
         <div class="region-bar">
-          <div class="reg-toggle" id="regionToggle">
-            <button data-reg="my" class="active">My Region</button>
-            <button data-reg="all">All Regions</button>
-          </div>
-          <span class="sync-pill local" id="headerSyncBadge">Ready</span>
+          <label class="reg-switch-lbl" title="Show recipes and foods from other countries">
+            <input type="checkbox" id="includeOtherCountriesChk">
+            <span id="includeOtherCountriesLbl">Include other countries</span>
+          </label>
+          <span class="sync-pill local" id="headerSyncBadge">Local only</span>
         </div>
         <!-- Mode 1: Browse -->
         <div id="rmBrowsePane">
@@ -819,6 +958,19 @@ html, body { max-width: 100%; overflow-x: hidden; }
     </div>
 
     <div class="toast" id="toast"></div>
+
+<!-- Full-Screen Calm 3-Step Welcome Flow (First-Time Visitors) -->
+<div class="welcome-overlay" id="welcomeOverlay" role="dialog" aria-modal="true" aria-label="Welcome to Paakshala">
+  <div class="welcome-inner">
+    <div class="welcome-dots" id="welcomeDots">
+      <div class="w-dot active" data-dot="1"></div>
+      <div class="w-dot" data-dot="2"></div>
+      <div class="w-dot" data-dot="3"></div>
+    </div>
+    <div class="w-card" id="welcomeCardBody"></div>
+  </div>
+</div>
+
   </div>
 </div>
 
@@ -963,6 +1115,203 @@ function computeMifflinTargets(opts){
   const sug = Math.min(45, Math.max(25, Math.round(cal * 0.065 / 4)));
   return { bmr, tdee, targets: { cal, pro, carb, fat, fib, sug } };
 }
+const SUPABASE_SQL_SNIPPET = `create table if not exists public.paakshala_backups (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  email text,
+  country text default 'CA',
+  payload jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+alter table public.paakshala_backups enable row level security;
+create policy "Users manage own backup"
+  on public.paakshala_backups for all
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);`;
+
+function buildActiveProfilePayload(){
+  return {
+    version: 3,
+    profileId: state.activeProfileId,
+    exportedAt: new Date().toISOString(),
+    profile: Object.assign({}, state.profile, {
+      // Never embed auth accessToken inside exported cloud payload
+      supabaseConfig: Object.assign({}, state.profile.supabaseConfig || {}, { accessToken: '' })
+    }),
+    meals: state.meals,
+    favorites: state.favorites,
+    weighIns: state.weighIns,
+    workoutLogs: state.workoutLogs,
+    kitchenPicks: state.kitchenPicks
+  };
+}
+function getSupabaseCfg(){
+  return Object.assign({ url:'', anonKey:'', userEmail:'', accessToken:'', userId:'', lastSync:'' }, (state.profile && state.profile.supabaseConfig) || {});
+}
+function getFamilyCfg(){
+  return Object.assign({ url:'', passcode:'', backupName:'', lastSync:'' }, (state.profile && state.profile.familyBackupConfig) || {});
+}
+async function supabaseAuthRequest(mode, email, password){
+  const cfg = getSupabaseCfg();
+  const base = String(cfg.url || '').trim().replace(/\/+$/, '');
+  const key = String(cfg.anonKey || '').trim();
+  if(!base || !key) throw new Error('Supabase Project URL and Anon Key are required.');
+  const endpoint = mode === 'signup'
+    ? base + '/auth/v1/signup'
+    : base + '/auth/v1/token?grant_type=password';
+  const res = await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'apikey': key, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password })
+  });
+  const data = await res.json().catch(() => ({}));
+  if(!res.ok) throw new Error(data.error_description || data.msg || data.message || ('HTTP ' + res.status));
+  return data;
+}
+async function supabaseSyncUp(){
+  const cfg = getSupabaseCfg();
+  const base = String(cfg.url || '').trim().replace(/\/+$/, '');
+  const key = String(cfg.anonKey || '').trim();
+  if(!base || !key || !cfg.accessToken || !cfg.userId){
+    showToast('Sign in to Supabase first — data stays safe on this device');
+    return { ok: false };
+  }
+  try{
+    const res = await fetch(base + '/rest/v1/paakshala_backups?on_conflict=user_id', {
+      method: 'POST',
+      headers: {
+        'apikey': key,
+        'Authorization': 'Bearer ' + cfg.accessToken,
+        'Content-Type': 'application/json',
+        'Prefer': 'resolution=merge-duplicates,return=minimal'
+      },
+      body: JSON.stringify({
+        user_id: cfg.userId,
+        email: cfg.userEmail,
+        country: state.profile.country || 'CA',
+        payload: buildActiveProfilePayload(),
+        updated_at: new Date().toISOString()
+      })
+    });
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    const ts = new Date().toLocaleTimeString('en-CA', { hour:'numeric', minute:'2-digit' });
+    state.profile.supabaseConfig = Object.assign({}, cfg, { lastSync: ts });
+    saveProfile();
+    setSyncBadge('Cloud · ' + ts, 'ok');
+    showToast('Synced to private Supabase backup');
+    return { ok: true };
+  }catch(err){
+    setSyncBadge('Local · cloud pending', 'pending');
+    showToast('Cloud sync failed — saved locally');
+    return { ok: false, error: err.message };
+  }
+}
+async function supabaseSyncDown(){
+  const cfg = getSupabaseCfg();
+  const base = String(cfg.url || '').trim().replace(/\/+$/, '');
+  const key = String(cfg.anonKey || '').trim();
+  if(!base || !key || !cfg.accessToken || !cfg.userId){
+    showToast('Sign in to Supabase first');
+    return { ok: false };
+  }
+  try{
+    const res = await fetch(base + '/rest/v1/paakshala_backups?user_id=eq.' + encodeURIComponent(cfg.userId) + '&select=payload,updated_at', {
+      headers: { 'apikey': key, 'Authorization': 'Bearer ' + cfg.accessToken }
+    });
+    const rows = await res.json().catch(() => []);
+    if(!res.ok || !Array.isArray(rows) || !rows.length) throw new Error('No cloud backup found yet');
+    const data = rows[0].payload;
+    if(data){
+      applyImportedConfigObject(Object.assign({}, data, { configType: 'full_backup' }));
+      return { ok: true };
+    }
+    throw new Error('Empty payload');
+  }catch(err){
+    showToast(err.message || 'Could not restore from Supabase');
+    return { ok: false };
+  }
+}
+async function familyDriveBackup(){
+  const fc = getFamilyCfg();
+  const url = String(fc.url || '').trim();
+  if(!url){
+    showToast('Add Family Backup /exec URL first — saved locally');
+    return { ok: false };
+  }
+  const body = {
+    action: 'saveFamilyBackup',
+    passcode: fc.passcode || '',
+    profileId: state.activeProfileId,
+    name: fc.backupName || state.profile.name || 'Family Member',
+    country: state.profile.country || 'CA',
+    payload: buildActiveProfilePayload()
+  };
+  try{
+    await fetch(url, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(body)
+    });
+    const ts = new Date().toLocaleTimeString('en-CA', { hour:'numeric', minute:'2-digit' });
+    state.profile.familyBackupConfig = Object.assign({}, fc, { lastSync: ts });
+    saveProfile();
+    setSyncBadge('Family Drive · ' + ts, 'ok');
+    showToast('Sent family backup to separate Drive folder');
+    return { ok: true };
+  }catch(err){
+    setSyncBadge('Local · backup pending', 'pending');
+    showToast('Saved locally — family backup pending');
+    return { ok: false };
+  }
+}
+async function familyDriveRestore(){
+  const fc = getFamilyCfg();
+  const url = String(fc.url || '').trim();
+  if(!url){
+    showToast('Add Family Backup /exec URL first');
+    return { ok: false };
+  }
+  try{
+    const qs = `?action=loadFamilyBackup&profileId=${encodeURIComponent(state.activeProfileId)}&name=${encodeURIComponent(fc.backupName || state.profile.name || '')}&passcode=${encodeURIComponent(fc.passcode || '')}`;
+    const res = await fetch(url + qs, { method: 'GET', cache: 'no-store' });
+    const json = await res.json().catch(() => null);
+    if(json && json.payload){
+      applyImportedConfigObject(json.payload);
+      showToast('Restored from Family Drive backup');
+      return { ok: true };
+    }
+    throw new Error((json && json.error) || 'No backup found for this profile/passcode');
+  }catch(err){
+    showToast(err.message || 'Could not restore — check URL/CORS/passcode');
+    return { ok: false };
+  }
+}
+function renderStorageOptionRadios(prefix, activeMode){
+  return `<div class="storage-opts" id="${prefix}StorageOpts">
+    <label class="storage-card ${activeMode==='device'?'active':''}">
+      <input type="radio" name="${prefix}StorageMode" value="device" ${activeMode==='device'?'checked':''}>
+      <div>
+        <div class="storage-card-title">This Device Only (Default)</div>
+        <div class="storage-card-sub">Instant private localStorage on this phone. Includes 1-tap JSON Export/Import backup.</div>
+      </div>
+    </label>
+    <label class="storage-card ${activeMode==='supabase'?'active':''}">
+      <input type="radio" name="${prefix}StorageMode" value="supabase" ${activeMode==='supabase'?'checked':''}>
+      <div>
+        <div class="storage-card-title">Private Cloud Login (Friends — Email via Supabase)</div>
+        <div class="storage-card-sub">Personal email login. Zero data touches any Drive folder or Google Sheets.</div>
+      </div>
+    </label>
+    <label class="storage-card ${activeMode==='family'?'active':''}">
+      <input type="radio" name="${prefix}StorageMode" value="family" ${activeMode==='family'?'checked':''}>
+      <div>
+        <div class="storage-card-title">Family Backup (Separate Drive Folder)</div>
+        <div class="storage-card-sub">Optional Drive backup via separate /exec URL + passcode. Never touches owner Sheets.</div>
+      </div>
+    </label>
+  </div>`;
+}
+
 function setSyncBadge(text, mode){
   state.syncBadgeText = text;
   state.syncBadgeMode = mode || 'local';
@@ -1016,6 +1365,9 @@ const DEFAULT_PROFILE = {
   name: 'Guest',
   country: 'CA',
   sheetsConfig: { enabled: false, rollupSheetId: '', workoutSheetId: '', appsScriptUrl: '', extraSheets: {} },
+  storageMode: 'device', // 'device' | 'supabase' | 'family'
+  supabaseConfig: { url: '', anonKey: '', userEmail: '', accessToken: '', userId: '', lastSync: '' },
+  familyBackupConfig: { url: '', passcode: '', backupName: '', lastSync: '' },
   targets: { cal:2000, pro:140, carb:210, fat:60, fib:28, sug:36 },
   tastes: ['chicken','yogurt','eggs','lentils','spinach','salad'],
   sex: 'male',
@@ -1105,7 +1457,7 @@ function reloadProfileState(profileId){
   if(syncBtn) syncBtn.style.opacity = syncOn ? '1' : '0.45';
   renderAll();
   if(!hasCompletedOnboarding()){
-    setTimeout(() => openCreateProfileSheet(), 180);
+    openWelcomeFlow(1);
   }
 }
 
@@ -1593,6 +1945,9 @@ const SMART_OPTIONS = [
   { id:'vegan', label:'Vegan' }
 ];
 
+const UAE_CUISINES_LIST = ['Emirati','Levantine','Indo-Dubai'];
+const CA_CUISINES_LIST = ['Canadian'];
+
 function matchesRegion(item){
   if(state.regionMode === 'all') return true;
   const r = item.region || 'ALL';
@@ -1600,8 +1955,25 @@ function matchesRegion(item){
   const c = state.profile.country || 'CA';
   return r === c;
 }
+function displayStoreLabel(store){
+  const c = state.profile.country || 'CA';
+  if(c === 'UAE' && state.regionMode !== 'all'){
+    if(store === 'Walmart' || store === 'Walmart Canada') return 'Supermarket';
+    if(store === 'Indian Grocery') return 'Indian Grocery (Dubai)';
+  }
+  return store || 'Both';
+}
+function getCuisinesForRegion(){
+  const c = state.profile.country || 'CA';
+  if(state.regionMode === 'all'){
+    return CUISINE_OPTIONS;
+  }
+  if(c === 'UAE'){
+    return CUISINE_OPTIONS.filter(x => !CA_CUISINES_LIST.includes(x));
+  }
+  return CUISINE_OPTIONS.filter(x => x !== 'UAE (All)' && !UAE_CUISINES_LIST.includes(x));
+}
 function getStoreOptionsForRegion(){
-  const base = ['All'];
   if(state.regionMode === 'all'){
     return ['All','Walmart','Indian Grocery','Carrefour UAE / Lulu','Spinneys / Waitrose','Indian Grocery (Dubai)','Both'];
   }
@@ -1618,18 +1990,20 @@ function storeBadgeCls(s){
   return 'both';
 }
 function updateRegionButtons(){
-  const myBtn = document.querySelector('#regionToggle [data-reg="my"]');
-  const allBtn = document.querySelector('#regionToggle [data-reg="all"]');
+  const chk = document.getElementById('includeOtherCountriesChk');
+  const lbl = document.getElementById('includeOtherCountriesLbl');
   const cLabel = (state.profile.country || 'CA') === 'UAE' ? 'Dubai / UAE' : 'Canada';
-  if(myBtn){ myBtn.textContent = cLabel; myBtn.classList.toggle('active', state.regionMode === 'my'); }
-  if(allBtn){ allBtn.classList.toggle('active', state.regionMode === 'all'); }
+  if(chk) chk.checked = (state.regionMode === 'all');
+  if(lbl) lbl.textContent = state.regionMode === 'all' ? 'Showing all countries' : `${cLabel} only · Include other countries`;
 }
 
 function renderRecipeControls(){
   updateRegionButtons();
   const cEl = document.getElementById('cuisineChips');
   if(cEl){
-    cEl.innerHTML = CUISINE_OPTIONS.map(c =>
+    const availCuisines = getCuisinesForRegion();
+    if(!availCuisines.includes(state.recipeCuisine)) state.recipeCuisine = 'All Cuisines';
+    cEl.innerHTML = availCuisines.map(c =>
       `<button class="cui-chip ${state.recipeCuisine===c?'active':''}" data-cuisine="${esc(c)}">${esc(c)}</button>`
     ).join('');
     cEl.querySelectorAll('.cui-chip').forEach(b => b.addEventListener('click', () => {
@@ -1671,7 +2045,7 @@ function renderRecipes(){
 
   let list = RECIPES.filter(r => {
     if(state.onlyFavs && !state.favorites.includes(r.id)) return false;
-    if(!matchesRegion(r) && state.recipeCuisine === 'All Cuisines') return false;
+    if(!matchesRegion(r)) return false;
     if(state.recipeCuisine === 'Indian (All)' && !INDIAN_CUISINES.includes(r.cuisine)) return false;
     else if(state.recipeCuisine === 'UAE (All)' && !UAE_CUISINES.includes(r.cuisine)) return false;
     else if(state.recipeCuisine !== 'All Cuisines' && state.recipeCuisine !== 'Indian (All)' && state.recipeCuisine !== 'UAE (All)' && r.cuisine !== state.recipeCuisine) return false;
@@ -1826,7 +2200,7 @@ function renderFoodSearchRow(ing, btnAttr, btnLabel){
       <div class="fdb-name">${esc(ing.name)}</div>
       <div class="fdb-meta">Per 100${ing.unit}: <b>${Math.round(ing.cal)} kcal</b> · ${ing.pro}g P · ${ing.carb}g C · ${ing.fat}g F · ${ing.fib}g Fib · <span style="color:var(--terra)">${ing.sug}g Sug</span></div>
       <div class="fdb-tags">
-        <span class="store-tag ${storeBadgeCls(ing.store)}">${esc(ing.store)}</span>
+        <span class="store-tag ${storeBadgeCls(ing.store)}">${esc(displayStoreLabel(ing.store))}</span>
         <span class="store-tag">${esc(ing.cat)}</span>
         <span class="store-tag">${esc(ing.serving)}</span>
       </div>
@@ -1884,7 +2258,7 @@ function renderKitchenDynamic(){
   const dishName = suggestDishName(pickedIds);
   const tip = getKitchenTweakTip(pickedIds, t);
   const pool = KITCHEN_INGREDIENTS.filter(i => {
-    if(!matchesRegion(i) && state.kitchenStore === 'All') return false;
+    if(!matchesRegion(i)) return false;
     if(state.kitchenStore !== 'All' && i.store !== state.kitchenStore) return false;
     if(!q) return true;
     return (i.name + ' ' + i.cat + ' ' + i.store + ' ' + (i.match||'')).toLowerCase().includes(q);
@@ -2141,7 +2515,7 @@ function renderMacrosDynamic(){
   const rcl = document.getElementById('recipeCountLine');
   if(rcl) rcl.textContent = `Search ${KITCHEN_INGREDIENTS.length} foods & match ${RECIPES.length} recipes`;
 
-  const searchHits = mq ? KITCHEN_INGREDIENTS.filter(i => (matchesRegion(i) || mq.length >= 3) && (i.name + ' ' + i.cat + ' ' + i.store).toLowerCase().includes(mq)).slice(0, 25) : [];
+  const searchHits = mq ? KITCHEN_INGREDIENTS.filter(i => matchesRegion(i) && (i.name + ' ' + i.cat + ' ' + i.store).toLowerCase().includes(mq)).slice(0, 25) : [];
   const combo = buildMacroCombo(mt);
   const ranked = RECIPES.filter(r => matchesRegion(r)).map(r => {
     const pen =
@@ -2820,9 +3194,11 @@ function openProfileSwitcherSheet(){
 function openCreateProfileSheet(){
   let heightUnit = 'cm';
   let weightUnit = 'kg';
+  let manualOverride = false;
+  let selectedStorage = 'device';
   openSheet('Welcome to Paakshala', 'Create Your Profile', `
     <div class="muted" style="font-size:11.5px;margin-bottom:10px;line-height:1.4">
-      Set up your personal macro targets using the Mifflin-St Jeor formula. All data stays private on your device.
+      Set up your personal daily plan using the Mifflin-St Jeor formula. Every number in your plan is editable below before you start.
     </div>
     <form id="newProfForm">
       <div class="form-grid">
@@ -2881,9 +3257,26 @@ function openCreateProfileSheet(){
       </div>
 
       <div class="calc-preview" id="npCalcPreview">
-        <div style="font-size:10px;text-transform:uppercase;letter-spacing:0.08em;color:#86EFAC;font-weight:800">Mifflin-St Jeor Daily Targets Preview</div>
-        <div class="calc-preview-grid" id="npCalcGrid"></div>
+        <div class="plan-meta-row">
+          <div style="font-size:10px;text-transform:uppercase;letter-spacing:0.08em;color:#86EFAC;font-weight:800">Recommended Daily Plan (Editable)</div>
+          <button type="button" class="plan-reset-btn" id="npResetPlanBtn">↺ Reset to Recommended</button>
+        </div>
+        <div id="npBmrTdeeLine" style="font-size:10.5px;color:#D7EAE0;margin-top:3px">BMR — · TDEE —</div>
+        <div class="plan-edit-grid">
+          <div class="plan-edit-cell"><input type="number" inputmode="numeric" id="npTargetCal" min="800" max="6000"><span>kcal / day</span></div>
+          <div class="plan-edit-cell"><input type="number" inputmode="numeric" id="npTargetPro" min="20" max="400"><span>Protein (g)</span></div>
+          <div class="plan-edit-cell"><input type="number" inputmode="numeric" id="npTargetCarb" min="10" max="800"><span>Carbs (g)</span></div>
+          <div class="plan-edit-cell"><input type="number" inputmode="numeric" id="npTargetFat" min="10" max="250"><span>Fat (g)</span></div>
+          <div class="plan-edit-cell"><input type="number" inputmode="numeric" id="npTargetFib" min="5" max="120"><span>Fiber (g)</span></div>
+          <div class="plan-edit-cell"><input type="number" inputmode="numeric" id="npTargetSug" min="5" max="150"><span>Sugar cap (g)</span></div>
+        </div>
+        <div style="font-size:9.5px;color:#BDD4C7;margin-top:6px" id="npPlanHint">Tap any number above to customize. Updates automatically if you change your stats.</div>
       </div>
+
+      <div class="eyebrow" style="margin:10px 0 4px">Where Should Your Data Be Saved?</div>
+      ${renderStorageOptionRadios('np', 'device')}
+      <div id="npStorageNote" class="muted" style="font-size:10.5px;margin-bottom:10px;line-height:1.35">You can configure cloud login or family backup anytime in Settings.</div>
+
       <button type="submit" class="btn-primary full">Save & Start Tracking</button>
       <label class="btn-soft full" style="text-align:center;cursor:pointer;display:flex;align-items:center;justify-content:center;margin-top:8px">
         Import Private Sync Config (JSON) <input type="file" id="npImportConfigFile" accept="application/json" style="display:none">
@@ -2906,45 +3299,74 @@ function openCreateProfileSheet(){
       goal: document.getElementById('npGoal').value
     };
   }
-  function updatePreview(){
+  function updatePreview(forceReset){
     const res = computeMifflinTargets(getVals());
     const t = res.targets;
-    document.getElementById('npCalcGrid').innerHTML = `
-      <div><b>${t.cal}</b><span>kcal / day</span></div>
-      <div><b>${t.pro}g</b><span>Protein</span></div>
-      <div><b>${t.carb}g</b><span>Carbs</span></div>
-      <div><b>${t.fat}g</b><span>Fat</span></div>
-      <div><b>${t.fib}g</b><span>Fiber</span></div>
-      <div><b>${t.sug}g</b><span>Sugar cap</span></div>
-    `;
+    const line = document.getElementById('npBmrTdeeLine');
+    if(line) line.textContent = `BMR ${res.bmr.toLocaleString()} kcal · TDEE ${res.tdee.toLocaleString()} kcal`;
+    if(forceReset) manualOverride = false;
+    if(!manualOverride || forceReset){
+      document.getElementById('npTargetCal').value = t.cal;
+      document.getElementById('npTargetPro').value = t.pro;
+      document.getElementById('npTargetCarb').value = t.carb;
+      document.getElementById('npTargetFat').value = t.fat;
+      document.getElementById('npTargetFib').value = t.fib;
+      document.getElementById('npTargetSug').value = t.sug;
+      document.getElementById('npPlanHint').textContent = 'Tap any number above to customize. Updates automatically if you change your stats.';
+    }
   }
+  ['npTargetCal','npTargetPro','npTargetCarb','npTargetFat','npTargetFib','npTargetSug'].forEach(id => {
+    const el = document.getElementById(id);
+    if(el) el.addEventListener('input', () => {
+      manualOverride = true;
+      document.getElementById('npPlanHint').textContent = 'Custom targets active — tap "Reset to Recommended" anytime.';
+    });
+  });
+  document.getElementById('npResetPlanBtn').addEventListener('click', () => {
+    updatePreview(true);
+    showToast('Reset to Mifflin-St Jeor recommended targets');
+  });
+
+  document.querySelectorAll('#npStorageOpts input[type="radio"]').forEach(r => {
+    r.addEventListener('change', () => {
+      selectedStorage = r.value;
+      document.querySelectorAll('#npStorageOpts .storage-card').forEach(c => {
+        c.classList.toggle('active', c.querySelector('input').value === selectedStorage);
+      });
+      const note = document.getElementById('npStorageNote');
+      if(selectedStorage === 'device') note.textContent = '100% private on this device. Export/import JSON anytime in Settings.';
+      if(selectedStorage === 'supabase') note.textContent = 'Data stays safely on this device until you enter your Supabase URL/Key and sign in inside Settings.';
+      if(selectedStorage === 'family') note.textContent = 'Data stays safely on this device until you add your Family Backup /exec URL in Settings.';
+    });
+  });
+
   document.getElementById('npHcm').addEventListener('click', () => {
     heightUnit = 'cm';
     document.getElementById('npHcm').classList.add('active'); document.getElementById('npHft').classList.remove('active');
     document.getElementById('npHcmWrap').style.display = 'block'; document.getElementById('npHftWrap').style.display = 'none';
-    updatePreview();
+    updatePreview(false);
   });
   document.getElementById('npHft').addEventListener('click', () => {
     heightUnit = 'ft';
     document.getElementById('npHft').classList.add('active'); document.getElementById('npHcm').classList.remove('active');
     document.getElementById('npHcmWrap').style.display = 'none'; document.getElementById('npHftWrap').style.display = 'flex';
-    updatePreview();
+    updatePreview(false);
   });
   document.getElementById('npWkg').addEventListener('click', () => {
     weightUnit = 'kg';
     document.getElementById('npWkg').classList.add('active'); document.getElementById('npWlb').classList.remove('active');
-    updatePreview();
+    updatePreview(false);
   });
   document.getElementById('npWlb').addEventListener('click', () => {
     weightUnit = 'lbs';
     document.getElementById('npWlb').classList.add('active'); document.getElementById('npWkg').classList.remove('active');
-    updatePreview();
+    updatePreview(false);
   });
   ['npSex','npAge','npGoal','npHeightCm','npFt','npIn','npWeight','npActivity'].forEach(id => {
     const el = document.getElementById(id);
-    if(el){ el.addEventListener('input', updatePreview); el.addEventListener('change', updatePreview); }
+    if(el){ el.addEventListener('input', () => updatePreview(false)); el.addEventListener('change', () => updatePreview(false)); }
   });
-  updatePreview();
+  updatePreview(true);
 
   document.getElementById('npImportConfigFile').addEventListener('change', e => {
     const file = e.target.files && e.target.files[0];
@@ -2964,6 +3386,14 @@ function openCreateProfileSheet(){
     const country = document.getElementById('npCountry').value;
     const vals = getVals();
     const calc = computeMifflinTargets(vals);
+    const chosenTargets = {
+      cal: Math.max(800, Number(document.getElementById('npTargetCal').value) || calc.targets.cal),
+      pro: Math.max(20, Number(document.getElementById('npTargetPro').value) || calc.targets.pro),
+      carb: Math.max(10, Number(document.getElementById('npTargetCarb').value) || calc.targets.carb),
+      fat: Math.max(10, Number(document.getElementById('npTargetFat').value) || calc.targets.fat),
+      fib: Math.max(5, Number(document.getElementById('npTargetFib').value) || calc.targets.fib),
+      sug: Math.max(5, Number(document.getElementById('npTargetSug').value) || calc.targets.sug)
+    };
     const id = 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2,5);
     const meta = getProfilesMeta();
     meta.push({ id, name, country, createdAt: TODAY_KEY });
@@ -2971,8 +3401,11 @@ function openCreateProfileSheet(){
     const pKey = 'paakshala_profile_' + id + '_';
     rawLsSet(pKey + 'mf_profile', {
       name, country,
+      storageMode: selectedStorage,
       sheetsConfig: { enabled: false, rollupSheetId: '', workoutSheetId: '', appsScriptUrl: '', extraSheets: {} },
-      targets: calc.targets,
+      supabaseConfig: { url: '', anonKey: '', userEmail: '', accessToken: '', userId: '', lastSync: '' },
+      familyBackupConfig: { url: '', passcode: '', backupName: name, lastSync: '' },
+      targets: chosenTargets,
       tastes: country === 'UAE' ? ['labneh','chicken','halloumi','chickpeas','lentils','salad'] : ['chicken','yogurt','eggs','lentils','spinach','salad'],
       sex: vals.sex, heightCm: vals.heightCm, age: vals.age, activity: vals.activity, goal: vals.goal
     });
@@ -2995,14 +3428,21 @@ function openCreateProfileSheet(){
 function openProfileSheet(){
   const p = state.profile, t = p.targets;
   const sc = getSheetsConfig();
+  const sb = getSupabaseCfg();
+  const fc = getFamilyCfg();
+  const mode = p.storageMode || 'device';
   const s = state.syncStatus;
-  openSheet('Settings & Optional Sync', p.name + ' · Preferences', `
+  const sbConfigured = Boolean(sb.url && sb.anonKey);
+  const sbSignedIn = Boolean(sbConfigured && sb.accessToken && sb.userEmail);
+
+  openSheet('Settings & Cloud Backup', p.name + ' · Preferences', `
     <div style="display:flex;gap:8px;margin-bottom:12px">
       <button class="btn-soft full" id="pfSwitchBtn">Switch / Add Profile</button>
     </div>
     <div class="pwa-box" style="margin-bottom:14px">
       <b>Install on iPhone Home Screen:</b> Open this page in <b>Safari</b> → tap <b>Share</b> → <b>Add to Home Screen</b> for a full-screen native app feel.
     </div>
+
     <form id="profileForm">
       <div class="form-grid">
         <div class="field"><label>Your Name</label><input class="input" id="pfName" value="${esc(p.name)}"></div>
@@ -3013,7 +3453,7 @@ function openProfileSheet(){
           </select>
         </div>
       </div>
-      <div class="eyebrow" style="margin:10px 0 6px">Daily Targets</div>
+      <div class="eyebrow" style="margin:10px 0 6px">Daily Targets (Editable Anytime)</div>
       <div class="form-grid">
         <div class="field"><label>Calories (kcal)</label><input class="input" type="number" inputmode="numeric" id="pfCal" value="${t.cal}"></div>
         <div class="field"><label>Protein (g)</label><input class="input" type="number" inputmode="numeric" id="pfPro" value="${t.pro}"></div>
@@ -3028,7 +3468,72 @@ function openProfileSheet(){
       </div>
 
       <div class="divider"></div>
-      <div class="eyebrow" style="margin-bottom:6px">Google Sheets Sync (Optional · Local Only)</div>
+      <div class="eyebrow" style="margin-bottom:4px">Cloud Backup / Storage Mode</div>
+      ${renderStorageOptionRadios('pf', mode)}
+
+      <!-- Panel: Supabase -->
+      <div id="pfSupabasePanel" class="storage-panel" style="display:${mode==='supabase'?'block':'none'}">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px">
+          <b style="font-size:12px">Private Cloud Login (Supabase)</b>
+          <span class="status-chip ${sbSignedIn?'ok':sbConfigured?'warn':''}">${sbSignedIn?'Signed in':sbConfigured?'Ready to sign in':'Not configured yet'}</span>
+        </div>
+        ${!sbConfigured ? `<div class="muted" style="font-size:10.5px;margin-bottom:8px;line-height:1.35">Not configured yet — data stays safely on this device until connected.</div>` : ''}
+        <div class="field" style="margin-bottom:6px">
+          <label>Supabase Project URL</label>
+          <input class="input" id="pfSbUrl" placeholder="https://your-project.supabase.co" value="${esc(sb.url)}" style="font-size:11px">
+        </div>
+        <div class="field" style="margin-bottom:8px">
+          <label>Supabase Public Anon Key</label>
+          <input class="input" id="pfSbKey" placeholder="eyJhbGciOi..." value="${esc(sb.anonKey)}" style="font-size:11px">
+        </div>
+        ${sbSignedIn ? `
+          <div style="font-size:11.5px;margin-bottom:8px">Signed in as <b>${esc(sb.userEmail)}</b>${sb.lastSync?` · Last sync ${esc(sb.lastSync)}`:''}</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button type="button" class="btn-primary btn-sm" id="sbSyncNowBtn">Sync Now</button>
+            <button type="button" class="btn-soft btn-sm" id="sbRestoreBtn">Restore</button>
+            <button type="button" class="btn-soft btn-sm" id="sbSignOutBtn" style="color:#B91C1C">Sign Out</button>
+          </div>
+        ` : `
+          <div class="form-grid" style="margin-bottom:6px">
+            <div class="field"><label>Email</label><input class="input" type="email" id="sbEmail" placeholder="you@example.com" value="${esc(sb.userEmail)}"></div>
+            <div class="field"><label>Password</label><input class="input" type="password" id="sbPass" placeholder="••••••••"></div>
+          </div>
+          <div style="display:flex;gap:6px">
+            <button type="button" class="btn-primary btn-sm" id="sbSignInBtn">Sign In</button>
+            <button type="button" class="btn-soft btn-sm" id="sbSignUpBtn">Sign Up</button>
+          </div>
+        `}
+        <details style="margin-top:8px">
+          <summary style="font-size:10.5px;font-weight:700;color:var(--forest);cursor:pointer">1-Minute Setup SQL (paakshala_backups table)</summary>
+          <div class="sql-box">${esc(SUPABASE_SQL_SNIPPET)}</div>
+          <button type="button" class="btn-soft btn-sm" id="copySbSqlBtn" style="margin-top:6px">Copy SQL</button>
+        </details>
+      </div>
+
+      <!-- Panel: Family Drive Backup -->
+      <div id="pfFamilyPanel" class="storage-panel" style="display:${mode==='family'?'block':'none'}">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px">
+          <b style="font-size:12px">Family Backup (Separate Drive Folder)</b>
+          <span class="status-chip ${fc.url?'ok':'warn'}">${fc.url?'Configured':'Needs URL'}</span>
+        </div>
+        <div class="muted" style="font-size:10.5px;margin-bottom:8px;line-height:1.35">Backs up only to a separate family Drive folder — never touches the owner’s personal Google Sheets.</div>
+        <div class="field" style="margin-bottom:6px">
+          <label>Family Backup /exec URL</label>
+          <input class="input" id="pfFamUrl" placeholder="https://script.google.com/macros/s/.../exec" value="${esc(fc.url)}" style="font-size:11px">
+        </div>
+        <div class="form-grid" style="margin-bottom:8px">
+          <div class="field"><label>Profile Backup Name</label><input class="input" id="pfFamName" value="${esc(fc.backupName || p.name)}"></div>
+          <div class="field"><label>Family Passcode (Optional)</label><input class="input" type="password" id="pfFamPass" value="${esc(fc.passcode)}"></div>
+        </div>
+        <div style="display:flex;gap:6px">
+          <button type="button" class="btn-primary btn-sm" id="famBackupNowBtn">Backup Now</button>
+          <button type="button" class="btn-soft btn-sm" id="famRestoreBtn">Restore from Drive</button>
+        </div>
+        ${fc.lastSync ? `<div class="muted" style="font-size:10px;margin-top:6px">Last backup: ${esc(fc.lastSync)}</div>` : ''}
+      </div>
+
+      <div class="divider"></div>
+      <div class="eyebrow" style="margin-bottom:6px">Owner Google Sheets Sync (Optional · Separate)</div>
       <label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;margin-bottom:8px;cursor:pointer">
         <input type="checkbox" id="pfSyncEnabled" ${sc.enabled?'checked':''}> Enable Google Sheets Sync for this profile
       </label>
@@ -3044,7 +3549,7 @@ function openProfileSheet(){
         <label>Apps Script Web App /exec URL</label>
         <input class="input" id="pfAppsUrl" placeholder="https://script.google.com/macros/s/.../exec" value="${esc(sc.appsScriptUrl)}" style="font-size:11px">
       </div>
-      <button type="submit" class="btn-primary full">Save Targets & Sync Settings</button>
+      <button type="submit" class="btn-primary full">Save Targets & Settings</button>
     </form>
 
     <div class="divider"></div>
@@ -3055,7 +3560,8 @@ function openProfileSheet(){
         Import Private Sync Config <input type="file" id="pfImportFile" accept="application/json" style="display:none">
       </label>
     </div>
-    <div class="diag-row"><span>Sync Status</span><b style="color:var(--forest)">${sc.enabled ? 'Enabled for this profile' : 'Local-only (disabled)'}</b></div>
+    <div class="diag-row"><span>Storage Mode</span><b style="color:var(--forest)">${mode==='supabase'?'Supabase Cloud':mode==='family'?'Family Drive Backup':'This Device Only'}</b></div>
+    <div class="diag-row"><span>Sheets Sync</span><b style="color:var(--forest)">${sc.enabled ? 'Enabled for this profile' : 'Off (separate)'}</b></div>
     <div class="diag-row"><span>Last Read Sync</span><span>${s.lastSync ? esc(s.lastSync) : 'Not synced yet'}</span></div>
     <div style="display:flex;gap:8px;margin-top:12px">
       ${sc.enabled ? `<button class="btn-soft full" id="pfSyncNowBtn">Run Live Sheet Sync</button>` : ''}
@@ -3064,10 +3570,107 @@ function openProfileSheet(){
   `);
 
   document.getElementById('pfSwitchBtn').addEventListener('click', openProfileSwitcherSheet);
+
+  // Storage mode toggle panels
+  document.querySelectorAll('#pfStorageOpts input[type="radio"]').forEach(r => {
+    r.addEventListener('change', () => {
+      const m = r.value;
+      state.profile.storageMode = m;
+      document.querySelectorAll('#pfStorageOpts .storage-card').forEach(c => {
+        c.classList.toggle('active', c.querySelector('input').value === m);
+      });
+      document.getElementById('pfSupabasePanel').style.display = m === 'supabase' ? 'block' : 'none';
+      document.getElementById('pfFamilyPanel').style.display = m === 'family' ? 'block' : 'none';
+    });
+  });
+
+  // Supabase actions
+  const copySql = document.getElementById('copySbSqlBtn');
+  if(copySql) copySql.addEventListener('click', () => {
+    try{ navigator.clipboard.writeText(SUPABASE_SQL_SNIPPET); showToast('Copied SQL snippet'); }
+    catch(e){ showToast('Select & copy the SQL manually'); }
+  });
+  function persistSbFields(){
+    const u = document.getElementById('pfSbUrl');
+    const k = document.getElementById('pfSbKey');
+    state.profile.supabaseConfig = Object.assign({}, getSupabaseCfg(), {
+      url: u ? u.value.trim() : getSupabaseCfg().url,
+      anonKey: k ? k.value.trim() : getSupabaseCfg().anonKey
+    });
+    saveProfile();
+  }
+  const sbIn = document.getElementById('sbSignInBtn');
+  if(sbIn) sbIn.addEventListener('click', async () => {
+    persistSbFields();
+    const em = document.getElementById('sbEmail').value.trim();
+    const pw = document.getElementById('sbPass').value;
+    if(!em || !pw){ showToast('Enter email and password'); return; }
+    try{
+      const data = await supabaseAuthRequest('signin', em, pw);
+      state.profile.supabaseConfig = Object.assign({}, getSupabaseCfg(), {
+        userEmail: (data.user && data.user.email) || em,
+        userId: (data.user && data.user.id) || '',
+        accessToken: data.access_token || ''
+      });
+      saveProfile();
+      showToast('Signed in to Supabase!');
+      openProfileSheet();
+    }catch(err){ showToast(err.message || 'Sign in failed'); }
+  });
+  const sbUp = document.getElementById('sbSignUpBtn');
+  if(sbUp) sbUp.addEventListener('click', async () => {
+    persistSbFields();
+    const em = document.getElementById('sbEmail').value.trim();
+    const pw = document.getElementById('sbPass').value;
+    if(!em || !pw){ showToast('Enter email and password'); return; }
+    try{
+      const data = await supabaseAuthRequest('signup', em, pw);
+      if(data.access_token){
+        state.profile.supabaseConfig = Object.assign({}, getSupabaseCfg(), {
+          userEmail: (data.user && data.user.email) || em,
+          userId: (data.user && data.user.id) || '',
+          accessToken: data.access_token
+        });
+        saveProfile();
+        showToast('Account created & signed in!');
+        openProfileSheet();
+      } else {
+        showToast('Check your email to confirm sign-up');
+      }
+    }catch(err){ showToast(err.message || 'Sign up failed'); }
+  });
+  const sbSync = document.getElementById('sbSyncNowBtn');
+  if(sbSync) sbSync.addEventListener('click', () => { persistSbFields(); supabaseSyncUp(); });
+  const sbRes = document.getElementById('sbRestoreBtn');
+  if(sbRes) sbRes.addEventListener('click', () => { persistSbFields(); supabaseSyncDown(); });
+  const sbOut = document.getElementById('sbSignOutBtn');
+  if(sbOut) sbOut.addEventListener('click', () => {
+    state.profile.supabaseConfig = Object.assign({}, getSupabaseCfg(), { accessToken:'', userId:'' });
+    saveProfile();
+    showToast('Signed out');
+    openProfileSheet();
+  });
+
+  // Family Drive actions
+  function persistFamFields(){
+    state.profile.familyBackupConfig = Object.assign({}, getFamilyCfg(), {
+      url: (document.getElementById('pfFamUrl')||{}).value?.trim() || '',
+      backupName: (document.getElementById('pfFamName')||{}).value?.trim() || state.profile.name,
+      passcode: (document.getElementById('pfFamPass')||{}).value || ''
+    });
+    saveProfile();
+  }
+  const famBak = document.getElementById('famBackupNowBtn');
+  if(famBak) famBak.addEventListener('click', () => { persistFamFields(); familyDriveBackup(); });
+  const famRes = document.getElementById('famRestoreBtn');
+  if(famRes) famRes.addEventListener('click', () => { persistFamFields(); familyDriveRestore(); });
+
   document.getElementById('profileForm').addEventListener('submit', e => {
     e.preventDefault();
+    const chosenMode = (document.querySelector('#pfStorageOpts input[type="radio"]:checked') || {}).value || 'device';
     state.profile.name = document.getElementById('pfName').value.trim() || 'User';
     state.profile.country = document.getElementById('pfCountry').value;
+    state.profile.storageMode = chosenMode;
     state.profile.targets = {
       cal: Math.max(800, Number(document.getElementById('pfCal').value)||2000),
       pro: Math.max(20, Number(document.getElementById('pfPro').value)||140),
@@ -3077,6 +3680,15 @@ function openProfileSheet(){
       sug: Math.max(5, Number(document.getElementById('pfSug').value)||36)
     };
     state.profile.tastes = document.getElementById('pfTastes').value.split(',').map(x => x.trim()).filter(Boolean);
+    state.profile.supabaseConfig = Object.assign({}, getSupabaseCfg(), {
+      url: (document.getElementById('pfSbUrl')||{}).value?.trim() || '',
+      anonKey: (document.getElementById('pfSbKey')||{}).value?.trim() || ''
+    });
+    state.profile.familyBackupConfig = Object.assign({}, getFamilyCfg(), {
+      url: (document.getElementById('pfFamUrl')||{}).value?.trim() || '',
+      backupName: (document.getElementById('pfFamName')||{}).value?.trim() || state.profile.name,
+      passcode: (document.getElementById('pfFamPass')||{}).value || ''
+    });
     state.profile.sheetsConfig = {
       enabled: document.getElementById('pfSyncEnabled').checked,
       rollupSheetId: document.getElementById('pfRollupId').value.trim(),
@@ -3089,7 +3701,7 @@ function openProfileSheet(){
     saveProfile();
     updateProfileChip();
     const syncOn = isSheetSyncEnabled();
-    setSyncBadge(syncOn ? 'Sheets Sync ON' : 'Local only', syncOn ? 'ok' : 'local');
+    setSyncBadge(syncOn ? 'Sheets Sync ON' : chosenMode==='supabase' ? 'Cloud Backup' : chosenMode==='family' ? 'Family Backup' : 'Local only', syncOn ? 'ok' : 'local');
     state.kitchenMounted = false;
     state.macrosMounted = false;
     renderAll();
@@ -3097,15 +3709,7 @@ function openProfileSheet(){
     showToast('Settings saved');
   });
   document.getElementById('pfExportBtn').addEventListener('click', () => {
-    const dump = {
-      profileId: state.activeProfileId,
-      exportedAt: new Date().toISOString(),
-      profile: state.profile,
-      meals: state.meals,
-      favorites: state.favorites,
-      weighIns: state.weighIns,
-      workoutLogs: state.workoutLogs
-    };
+    const dump = buildActiveProfilePayload();
     const blob = new Blob([JSON.stringify(dump, null, 2)], { type:'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -3209,14 +3813,15 @@ function init(){
   if(pChip) pChip.addEventListener('click', openProfileSwitcherSheet);
   updateProfileChip();
   setSyncBadge(isSheetSyncEnabled() ? 'Sheets Sync ON' : 'Local only', isSheetSyncEnabled() ? 'ok' : 'local');
-  document.querySelectorAll('#regionToggle button').forEach(b => b.addEventListener('click', () => {
-    state.regionMode = b.dataset.reg;
+  const regChk = document.getElementById('includeOtherCountriesChk');
+  if(regChk) regChk.addEventListener('change', () => {
+    state.regionMode = regChk.checked ? 'all' : 'my';
     state.recipeLimit = 24;
     updateRegionButtons();
     if(state.recipeMode === 'browse'){ renderRecipeControls(); renderRecipes(); }
     if(state.recipeMode === 'kitchen'){ renderKitchenStoreChips(); renderKitchenDynamic(); }
     if(state.recipeMode === 'macros'){ renderMacrosDynamic(); }
-  }));
+  });
   document.getElementById('sheetClose').addEventListener('click', closeSheet);
   document.getElementById('sheetBackdrop').addEventListener('click', e => {
     if(e.target.id === 'sheetBackdrop') closeSheet();
@@ -3276,6 +3881,356 @@ function init(){
   });
 
   renderAll();
+}
+
+
+// ============================================================
+// FULL-SCREEN CALM 3-STEP WELCOME FLOW (First-Time Visitors)
+// ============================================================
+function openWelcomeFlow(startStep){
+  const ov = document.getElementById('welcomeOverlay');
+  if(!ov) return;
+  ov.classList.add('open');
+  document.body.style.overflow = 'hidden';
+
+  const draft = {
+    step: startStep || 1,
+    name: '',
+    country: 'CA',
+    sex: 'male',
+    age: 30,
+    heightUnit: 'cm',
+    heightCm: 172,
+    ft: 5,
+    inches: 8,
+    weightUnit: 'kg',
+    weight: 72,
+    activity: 'moderate',
+    goal: 'maintain',
+    manualOverride: false,
+    targets: { cal: 2000, pro: 140, carb: 210, fat: 60, fib: 28, sug: 36 },
+    storageMode: 'device'
+  };
+
+  function getDraftHeightCm(){
+    return draft.heightUnit === 'cm'
+      ? (Number(draft.heightCm) || 172)
+      : Math.round(((Number(draft.ft)||5)*12 + (Number(draft.inches)||8)) * 2.54);
+  }
+  function getDraftWeightKg(){
+    const raw = Number(draft.weight) || 72;
+    return draft.weightUnit === 'kg' ? raw : +(raw * 0.45359237).toFixed(1);
+  }
+  function recalcDraft(force){
+    const calc = computeMifflinTargets({
+      sex: draft.sex, age: draft.age, heightCm: getDraftHeightCm(),
+      weightKg: getDraftWeightKg(), activity: draft.activity, goal: draft.goal
+    });
+    if(force || !draft.manualOverride) draft.targets = Object.assign({}, calc.targets);
+    return calc;
+  }
+  function setDots(n){
+    document.querySelectorAll('#welcomeDots .w-dot').forEach(d => {
+      const idx = Number(d.dataset.dot);
+      d.classList.toggle('active', idx === n);
+      d.classList.toggle('done', idx < n);
+    });
+  }
+  function closeWelcome(){
+    ov.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  function renderStep(){
+    setDots(draft.step);
+    const body = document.getElementById('welcomeCardBody');
+    if(!body) return;
+
+    if(draft.step === 1){
+      body.innerHTML = `
+        <div class="w-logo" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+            <path d="M4 13c0 4.4 3.6 8 8 8s8-3.6 8-8H4z" fill="#FAF8F5"/>
+            <path d="M12 11c-1-4 2-7.5 5.5-8-.5 3.8-2.5 6.5-5.5 8z" fill="#86EFAC"/>
+            <path d="M11 11C8 9 6.5 6 7 3.5c2.5 1 4.5 3.5 4 7.5z" fill="#C26D4F"/>
+          </svg>
+        </div>
+        <div class="w-title">Paakshala</div>
+        <div class="w-sub">Track food, macros, weight & workouts — built for Indian, Canadian & Dubai kitchens.</div>
+        <div class="w-features">
+          <div class="w-feat">
+            <div class="w-feat-ico">🥗</div>
+            <div><b>164 Recipes & 425 Foods</b><span>Filtered strictly to Canada or Dubai / UAE</span></div>
+          </div>
+          <div class="w-feat">
+            <div class="w-feat-ico">📊</div>
+            <div><b>Macros, Sugar & Body Trends</b><span>23 body metrics + smart calorie & fiber rings</span></div>
+          </div>
+          <div class="w-feat">
+            <div class="w-feat-ico">🔒</div>
+            <div><b>Private by Design</b><span>Stays on your phone unless you choose cloud backup</span></div>
+          </div>
+        </div>
+        <div class="w-nav-row" style="flex-direction:column;gap:8px;align-items:center">
+          <button type="button" class="btn-primary full" id="wGetStartedBtn" style="padding:13px;font-size:14.5px;border-radius:16px">Get Started</button>
+          <button type="button" class="w-link-btn" id="wReturningBtn">Sign in / Restore</button>
+        </div>
+      `;
+      body.querySelector('#wGetStartedBtn').addEventListener('click', () => { draft.step = 2; renderStep(); });
+      body.querySelector('#wReturningBtn').addEventListener('click', () => {
+        closeWelcome();
+        openProfileSwitcherSheet();
+      });
+      return;
+    }
+
+    if(draft.step === 2){
+      const calc = recalcDraft(false);
+      body.innerHTML = `
+        <div style="text-align:center;margin-bottom:12px">
+          <div class="eyebrow" style="color:var(--sage)">Step 2 of 3</div>
+          <div style="font-family:Georgia,serif;font-size:20px;font-weight:700;color:var(--ink);margin-top:2px">Quick Profile & Daily Plan</div>
+        </div>
+        <div class="field" style="margin-bottom:10px">
+          <label>First Name</label>
+          <input class="input" id="wName" placeholder="Your first name" value="${esc(draft.name)}">
+        </div>
+        <div class="eyebrow" style="margin-bottom:5px">Your Kitchen Region</div>
+        <div class="w-country-grid">
+          <button type="button" class="w-country-card ${draft.country==='CA'?'active':''}" data-wcountry="CA">
+            <span class="flag">🇨🇦</span>
+            <b>Canada</b>
+            <span>Walmart & Indian Grocery</span>
+          </button>
+          <button type="button" class="w-country-card ${draft.country==='UAE'?'active':''}" data-wcountry="UAE">
+            <span class="flag">🇦🇪</span>
+            <b>UAE · Dubai</b>
+            <span>Carrefour, Lulu, Spinneys</span>
+          </button>
+        </div>
+        <div class="form-grid" style="margin-bottom:6px">
+          <div class="field"><label>Sex</label>
+            <select class="input" id="wSex">
+              <option value="male" ${draft.sex==='male'?'selected':''}>Male</option>
+              <option value="female" ${draft.sex==='female'?'selected':''}>Female</option>
+            </select>
+          </div>
+          <div class="field"><label>Age</label><input class="input" type="number" inputmode="numeric" id="wAge" value="${draft.age}" min="14" max="99"></div>
+          <div class="field">
+            <label>Height <span class="unit-seg"><button type="button" id="wHcm" class="${draft.heightUnit==='cm'?'active':''}">cm</button><button type="button" id="wHft" class="${draft.heightUnit==='ft'?'active':''}">ft/in</button></span></label>
+            <div id="wHcmWrap" style="display:${draft.heightUnit==='cm'?'block':'none'}"><input class="input" type="number" inputmode="decimal" id="wHeightCm" value="${draft.heightCm}"></div>
+            <div id="wHftWrap" style="display:${draft.heightUnit==='ft'?'flex':'none'};gap:4px">
+              <input class="input" type="number" inputmode="numeric" id="wFt" value="${draft.ft}" placeholder="ft">
+              <input class="input" type="number" inputmode="numeric" id="wIn" value="${draft.inches}" placeholder="in">
+            </div>
+          </div>
+          <div class="field">
+            <label>Weight <span class="unit-seg"><button type="button" id="wWkg" class="${draft.weightUnit==='kg'?'active':''}">kg</button><button type="button" id="wWlb" class="${draft.weightUnit==='lbs'?'active':''}">lbs</button></span></label>
+            <input class="input" type="number" inputmode="decimal" id="wWeight" value="${draft.weight}" step="0.5">
+          </div>
+          <div class="field"><label>Activity</label>
+            <select class="input" id="wActivity">
+              <option value="sedentary" ${draft.activity==='sedentary'?'selected':''}>Sedentary</option>
+              <option value="light" ${draft.activity==='light'?'selected':''}>Light (1–3d)</option>
+              <option value="moderate" ${draft.activity==='moderate'?'selected':''}>Moderate (3–5d)</option>
+              <option value="active" ${draft.activity==='active'?'selected':''}>Active (6–7d)</option>
+              <option value="very_active" ${draft.activity==='very_active'?'selected':''}>Very Active</option>
+            </select>
+          </div>
+          <div class="field"><label>Goal</label>
+            <select class="input" id="wGoal">
+              <option value="lose" ${draft.goal==='lose'?'selected':''}>Lose Weight</option>
+              <option value="maintain" ${draft.goal==='maintain'?'selected':''}>Maintain</option>
+              <option value="gain" ${draft.goal==='gain'?'selected':''}>Build Muscle</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="calc-preview" style="margin:6px 0 8px">
+          <div class="plan-meta-row">
+            <div style="font-size:9.5px;text-transform:uppercase;letter-spacing:0.08em;color:#86EFAC;font-weight:800">Recommended Daily Plan (Editable)</div>
+            <button type="button" class="plan-reset-btn" id="wResetPlanBtn">↺ Reset</button>
+          </div>
+          <div id="wBmrTdeeLine" style="font-size:10px;color:#D7EAE0;margin-top:2px">BMR ${calc.bmr.toLocaleString()} kcal · TDEE ${calc.tdee.toLocaleString()} kcal</div>
+          <div class="plan-edit-grid">
+            <div class="plan-edit-cell"><input type="number" inputmode="numeric" id="wTCal" value="${draft.targets.cal}"><span>kcal</span></div>
+            <div class="plan-edit-cell"><input type="number" inputmode="numeric" id="wTPro" value="${draft.targets.pro}"><span>Protein g</span></div>
+            <div class="plan-edit-cell"><input type="number" inputmode="numeric" id="wTCarb" value="${draft.targets.carb}"><span>Carbs g</span></div>
+            <div class="plan-edit-cell"><input type="number" inputmode="numeric" id="wTFat" value="${draft.targets.fat}"><span>Fat g</span></div>
+            <div class="plan-edit-cell"><input type="number" inputmode="numeric" id="wTFib" value="${draft.targets.fib}"><span>Fiber g</span></div>
+            <div class="plan-edit-cell"><input type="number" inputmode="numeric" id="wTSug" value="${draft.targets.sug}"><span>Sugar cap</span></div>
+          </div>
+        </div>
+
+        <div class="w-nav-row">
+          <button type="button" class="btn-soft" id="wBackBtn">← Back</button>
+          <button type="button" class="btn-primary full" id="wNextBtn">Next: Where to Save →</button>
+        </div>
+      `;
+
+      function syncPlanInputs(force){
+        const c = recalcDraft(force);
+        const bl = body.querySelector('#wBmrTdeeLine');
+        if(bl) bl.textContent = `BMR ${c.bmr.toLocaleString()} kcal · TDEE ${c.tdee.toLocaleString()} kcal`;
+        if(force || !draft.manualOverride){
+          body.querySelector('#wTCal').value = draft.targets.cal;
+          body.querySelector('#wTPro').value = draft.targets.pro;
+          body.querySelector('#wTCarb').value = draft.targets.carb;
+          body.querySelector('#wTFat').value = draft.targets.fat;
+          body.querySelector('#wTFib').value = draft.targets.fib;
+          body.querySelector('#wTSug').value = draft.targets.sug;
+        }
+      }
+      body.querySelector('#wName').addEventListener('input', e => { draft.name = e.target.value; });
+      body.querySelectorAll('[data-wcountry]').forEach(btn => btn.addEventListener('click', () => {
+        draft.country = btn.dataset.wcountry;
+        body.querySelectorAll('[data-wcountry]').forEach(b => b.classList.toggle('active', b.dataset.wcountry === draft.country));
+      }));
+      body.querySelector('#wSex').addEventListener('change', e => { draft.sex = e.target.value; syncPlanInputs(false); });
+      body.querySelector('#wAge').addEventListener('input', e => { draft.age = Number(e.target.value)||30; syncPlanInputs(false); });
+      body.querySelector('#wHeightCm').addEventListener('input', e => { draft.heightCm = Number(e.target.value)||172; syncPlanInputs(false); });
+      body.querySelector('#wFt').addEventListener('input', e => { draft.ft = Number(e.target.value)||5; syncPlanInputs(false); });
+      body.querySelector('#wIn').addEventListener('input', e => { draft.inches = Number(e.target.value)||0; syncPlanInputs(false); });
+      body.querySelector('#wWeight').addEventListener('input', e => { draft.weight = Number(e.target.value)||72; syncPlanInputs(false); });
+      body.querySelector('#wActivity').addEventListener('change', e => { draft.activity = e.target.value; syncPlanInputs(false); });
+      body.querySelector('#wGoal').addEventListener('change', e => { draft.goal = e.target.value; syncPlanInputs(false); });
+      body.querySelector('#wHcm').addEventListener('click', () => {
+        draft.heightUnit = 'cm';
+        body.querySelector('#wHcm').classList.add('active'); body.querySelector('#wHft').classList.remove('active');
+        body.querySelector('#wHcmWrap').style.display = 'block'; body.querySelector('#wHftWrap').style.display = 'none';
+        syncPlanInputs(false);
+      });
+      body.querySelector('#wHft').addEventListener('click', () => {
+        draft.heightUnit = 'ft';
+        body.querySelector('#wHft').classList.add('active'); body.querySelector('#wHcm').classList.remove('active');
+        body.querySelector('#wHcmWrap').style.display = 'none'; body.querySelector('#wHftWrap').style.display = 'flex';
+        syncPlanInputs(false);
+      });
+      body.querySelector('#wWkg').addEventListener('click', () => {
+        draft.weightUnit = 'kg';
+        body.querySelector('#wWkg').classList.add('active'); body.querySelector('#wWlb').classList.remove('active');
+        syncPlanInputs(false);
+      });
+      body.querySelector('#wWlb').addEventListener('click', () => {
+        draft.weightUnit = 'lbs';
+        body.querySelector('#wWlb').classList.add('active'); body.querySelector('#wWkg').classList.remove('active');
+        syncPlanInputs(false);
+      });
+      [['wTCal','cal'],['wTPro','pro'],['wTCarb','carb'],['wTFat','fat'],['wTFib','fib'],['wTSug','sug']].forEach(([elId, key]) => {
+        body.querySelector('#'+elId).addEventListener('input', e => {
+          draft.manualOverride = true;
+          draft.targets[key] = Math.max(0, Number(e.target.value)||0);
+        });
+      });
+      body.querySelector('#wResetPlanBtn').addEventListener('click', () => {
+        draft.manualOverride = false;
+        syncPlanInputs(true);
+        showToast('Reset to recommended targets');
+      });
+      body.querySelector('#wBackBtn').addEventListener('click', () => { draft.step = 1; renderStep(); });
+      body.querySelector('#wNextBtn').addEventListener('click', () => {
+        draft.name = body.querySelector('#wName').value.trim();
+        if(!draft.name){ showToast('Enter your first name to continue'); body.querySelector('#wName').focus(); return; }
+        draft.step = 3;
+        renderStep();
+      });
+      return;
+    }
+
+    // Step 3: Where to Save
+    body.innerHTML = `
+      <div style="text-align:center;margin-bottom:12px">
+        <div class="eyebrow" style="color:var(--sage)">Step 3 of 3</div>
+        <div style="font-family:Georgia,serif;font-size:20px;font-weight:700;color:var(--ink);margin-top:2px">Where Should Your Data Save?</div>
+        <div class="muted" style="font-size:12px;margin-top:4px">Pick one — you can change this anytime in Settings.</div>
+      </div>
+      <div class="storage-opts" id="wStorageOpts">
+        <label class="storage-card ${draft.storageMode==='device'?'active':''}">
+          <input type="radio" name="wStorageMode" value="device" ${draft.storageMode==='device'?'checked':''}>
+          <div>
+            <div class="storage-card-title">This Device Only (Default)</div>
+            <div class="storage-card-sub">Your logs stay saved right on your phone even after closing the app. Zero login required.</div>
+          </div>
+        </label>
+        <label class="storage-card ${draft.storageMode==='family'?'active':''}">
+          <input type="radio" name="wStorageMode" value="family" ${draft.storageMode==='family'?'checked':''}>
+          <div>
+            <div class="storage-card-title">Family Backup (Separate Drive Folder)</div>
+            <div class="storage-card-sub">For family members who want optional backup to a separate Drive folder with a passcode.</div>
+          </div>
+        </label>
+        <label class="storage-card ${draft.storageMode==='supabase'?'active':''}">
+          <input type="radio" name="wStorageMode" value="supabase" ${draft.storageMode==='supabase'?'checked':''}>
+          <div>
+            <div class="storage-card-title">Private Email Login (Supabase)</div>
+            <div class="storage-card-sub">For friends who want personal email sync across devices. Never touches any Drive or Sheets.</div>
+          </div>
+        </label>
+      </div>
+      <div class="muted" style="font-size:11px;background:#FAF8F5;border:1px solid var(--line);border-radius:12px;padding:10px 11px;margin-top:4px;line-height:1.4">
+        <b>Ready for ${esc(draft.name)} (${draft.country==='UAE'?'Dubai / UAE':'Canada'}):</b> ${Math.round(draft.targets.cal)} kcal · ${Math.round(draft.targets.pro)}g P · ${Math.round(draft.targets.carb)}g C · ${Math.round(draft.targets.fat)}g F · ${Math.round(draft.targets.fib)}g Fib · ${Math.round(draft.targets.sug)}g Sugar cap.
+      </div>
+      <div class="w-nav-row">
+        <button type="button" class="btn-soft" id="wBackBtn">← Back</button>
+        <button type="button" class="btn-primary full" id="wStartBtn" style="padding:13px;font-size:14.5px;border-radius:16px">Start Tracking →</button>
+      </div>
+    `;
+    body.querySelectorAll('#wStorageOpts input[type="radio"]').forEach(r => {
+      r.addEventListener('change', () => {
+        draft.storageMode = r.value;
+        body.querySelectorAll('#wStorageOpts .storage-card').forEach(c => {
+          c.classList.toggle('active', c.querySelector('input').value === draft.storageMode);
+        });
+      });
+    });
+    body.querySelector('#wBackBtn').addEventListener('click', () => { draft.step = 2; renderStep(); });
+    body.querySelector('#wStartBtn').addEventListener('click', () => {
+      const calc = recalcDraft(false);
+      const id = 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2,5);
+      const meta = getProfilesMeta();
+      meta.push({ id, name: draft.name, country: draft.country, createdAt: TODAY_KEY });
+      saveProfilesMeta(meta);
+      const hCm = getDraftHeightCm();
+      const wKg = getDraftWeightKg();
+      const hM = Math.max(1.2, hCm / 100);
+      const pKey = 'paakshala_profile_' + id + '_';
+      rawLsSet(pKey + 'mf_profile', {
+        name: draft.name,
+        country: draft.country,
+        storageMode: draft.storageMode,
+        sheetsConfig: { enabled: false, rollupSheetId: '', workoutSheetId: '', appsScriptUrl: '', extraSheets: {} },
+        supabaseConfig: { url: '', anonKey: '', userEmail: '', accessToken: '', userId: '', lastSync: '' },
+        familyBackupConfig: { url: '', passcode: '', backupName: draft.name, lastSync: '' },
+        targets: {
+          cal: Math.max(800, Number(draft.targets.cal)||calc.targets.cal),
+          pro: Math.max(20, Number(draft.targets.pro)||calc.targets.pro),
+          carb: Math.max(10, Number(draft.targets.carb)||calc.targets.carb),
+          fat: Math.max(10, Number(draft.targets.fat)||calc.targets.fat),
+          fib: Math.max(5, Number(draft.targets.fib)||calc.targets.fib),
+          sug: Math.max(5, Number(draft.targets.sug)||calc.targets.sug)
+        },
+        tastes: draft.country === 'UAE' ? ['labneh','chicken','halloumi','chickpeas','lentils','salad'] : ['chicken','yogurt','eggs','lentils','spinach','salad'],
+        sex: draft.sex, heightCm: hCm, age: draft.age, activity: draft.activity, goal: draft.goal
+      });
+      rawLsSet(pKey + 'mf_weighins', [{
+        date: TODAY_KEY, label: 'Starting baseline', weight: wKg, bmi: +(wKg/(hM*hM)).toFixed(1),
+        bodyFat: draft.sex === 'female' ? 28 : 22, fatMass: +(wKg*0.22).toFixed(1),
+        subqFat: 19, visceralFat: 7, musclePct: 73, muscleMass: +(wKg*0.73).toFixed(1),
+        skelPct: 47, skelMass: +(wKg*0.47).toFixed(1), bonePct: 4.1, boneMass: 2.9,
+        ffm: +(wKg*0.78).toFixed(1), waterPct: 56, waterMass: +(wKg*0.56).toFixed(1),
+        proteinPct: 17, proteinMass: +(wKg*0.17).toFixed(1), metAge: draft.age, bmr: calc.bmr
+      }]);
+      rawLsSet(pKey + 'mf_logs_' + TODAY_KEY, []);
+      reloadProfileState(id);
+      closeWelcome();
+      showToast(`Welcome, ${draft.name}!`);
+      if(draft.storageMode !== 'device'){
+        setTimeout(() => openProfileSheet(), 320);
+      }
+    });
+  }
+
+  renderStep();
 }
 
 window.addEventListener('DOMContentLoaded', init);
