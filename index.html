@@ -3027,10 +3027,13 @@ function updateTimerUI(){
 }
 
 function getCustomWorkouts(){
-  return rawLsGet(pKey + 'mf_custom_workouts', []) || [];
+  try {
+    const list = lsGet('mf_custom_workouts', []);
+    return Array.isArray(list) ? list : [];
+  } catch(e) { return []; }
 }
 function saveCustomWorkouts(list){
-  rawLsSet(pKey + 'mf_custom_workouts', list || []);
+  try { lsSet('mf_custom_workouts', Array.isArray(list) ? list : []); } catch(e){}
 }
 function openCustomWorkoutModal(existingId){
   const list = getCustomWorkouts();
@@ -3154,7 +3157,9 @@ function openCustomWorkoutModal(existingId){
 function renderTrain(){
   const mode = state.trainMode || 'default';
   const customList = getCustomWorkouts();
-  const split = state.trainSplit;
+  const split = (state.trainSplit === 'Push' || state.trainSplit === 'Pull' || state.trainSplit === 'Legs & Core') ? state.trainSplit : 'Push';
+  state.trainSplit = split;
+  if(!state.workoutLogs || typeof state.workoutLogs !== 'object') state.workoutLogs = {};
   initWorkoutSplit(split);
 
   let activeKey = split;
