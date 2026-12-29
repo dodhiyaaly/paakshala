@@ -670,7 +670,7 @@ html, body { max-width: 100%; overflow-x: hidden; }
   overflow-y: auto; -webkit-overflow-scrolling: touch;
   padding: max(18px, env(safe-area-inset-top)) 18px max(24px, env(safe-area-inset-bottom));
 }
-.welcome-overlay.open { display: flex; }
+.welcome-overlay.open { display: flex !important; visibility: visible !important; opacity: 1 !important; }
 .welcome-inner {
   width: 100%; max-width: 410px; margin: 0 auto;
   display: flex; flex-direction: column; flex: 1;
@@ -745,10 +745,18 @@ html, body { max-width: 100%; overflow-x: hidden; }
 }
 .reg-switch-lbl input { accent-color: var(--sage); width: 15px; height: 15px; }
 
+
+.wp-plan-box {
+  background: #F4F9F6; border: 1px solid #C6DEC9; border-radius: 12px;
+  padding: 9px 11px; margin: 6px 0 8px;
+}
+.wp-plan-box b { font-size: 12px; color: var(--forest); display: block; }
+.wp-plan-box span { font-size: 10.5px; color: var(--ink-2); display: block; margin-top: 2px; line-height: 1.35; }
+
 </style>
 </head>
 <body>
-<div class="device-stage">
+<div class="device-stage" id="appStage">
   <div class="phone-frame" id="phoneFrame">
 
     <!-- Top Header -->
@@ -1310,6 +1318,22 @@ function renderStorageOptionRadios(prefix, activeMode){
       </div>
     </label>
   </div>`;
+}
+
+
+function computeWorkoutPlan(daysPerWeek, exp, goal){
+  const d = Number(daysPerWeek) || 4;
+  const ex = exp || 'intermediate';
+  if(d <= 3){
+    return { daysPerWeek: d, experience: ex, splitName: 'Push / Pull / Legs (3-Day)', schedule: 'Mon Push · Wed Pull · Fri Legs & Core', focus: goal==='lose' ? 'Preserve lean muscle · 8–12 reps, 60–90s rest' : 'Progressive overload · 8–12 reps, 90s rest' };
+  }
+  if(d === 4){
+    return { daysPerWeek: d, experience: ex, splitName: 'Upper / Lower Split (4-Day)', schedule: 'Mon Upper · Tue Lower · Thu Upper · Fri Lower', focus: goal==='lose' ? 'High efficiency · 3 sets/ex, steady cardio' : 'Balanced hypertrophy · 3–4 sets/ex' };
+  }
+  if(d === 5){
+    return { daysPerWeek: d, experience: ex, splitName: 'PPL + Upper / Lower (5-Day)', schedule: 'Mon Push · Tue Pull · Wed Legs · Fri Upper · Sat Lower', focus: 'Higher weekly volume · track lbs & RIR 1–2' };
+  }
+  return { daysPerWeek: 6, experience: ex, splitName: 'Push / Pull / Legs × 2 (6-Day)', schedule: 'Mon–Sat PPL cycle · Sun recovery walk', focus: 'Max frequency · manage fatigue & sleep' };
 }
 
 function setSyncBadge(text, mode){
@@ -3126,8 +3150,10 @@ function applyImportedConfigObject(data){
     if(!rawLsGet(pKey + 'mf_logs_' + TODAY_KEY, null)) rawLsSet(pKey + 'mf_logs_' + TODAY_KEY, []);
     if(!rawLsGet(pKey + 'mf_weighins', null)) rawLsSet(pKey + 'mf_weighins', [Object.assign({}, EMPTY_WEIGHIN)]);
     reloadProfileState(targetId);
+    closeWelcomeIfOpen();
     closeSheet();
-    showToast(`Connected ${name} with Google Sheets Sync!`);
+    showToast(`Connected ${name} — syncing live Sheets…`);
+    setTimeout(() => syncSheets(), 60);
     return true;
   }
   // Standard full backup restore into active profile
@@ -3435,6 +3461,7 @@ function openProfileSheet(){
   openSheet('Settings & Cloud Backup', p.name + ' · Preferences', `
     <div style="display:flex;gap:8px;margin-bottom:12px">
       <button class="btn-soft full" id="pfSwitchBtn">Switch / Add Profile</button>
+      <button class="btn-soft" id="pfReplayWelcomeBtn" style="flex-shrink:0">Welcome Tour</button>
     </div>
     <div class="pwa-box" style="margin-bottom:14px">
       <b>Install on iPhone Home Screen:</b> Open this page in <b>Safari</b> → tap <b>Share</b> → <b>Add to Home Screen</b> for a full-screen native app feel.
@@ -3567,6 +3594,8 @@ function openProfileSheet(){
   `);
 
   document.getElementById('pfSwitchBtn').addEventListener('click', openProfileSwitcherSheet);
+  const rwBtn = document.getElementById('pfReplayWelcomeBtn');
+  if(rwBtn) rwBtn.addEventListener('click', () => { closeSheet(); openWelcomeFlow(1); });
 
   // Storage mode toggle panels
   document.querySelectorAll('#pfStorageOpts input[type="radio"]').forEach(r => {
@@ -3734,6 +3763,133 @@ function openProfileSheet(){
 // ============================================================
 // 13. LIVE READ SYNC (gviz/tq?tqx=out:csv, cache: "no-store")
 // ============================================================
+function parseCSV(text){
+  const rows = [];
+  let row = [], cell = '', inQ = false;
+  for(let i = 0; i < text.length; i++){
+    const ch = text[i], next = text[i+1];
+    if(inQ){
+      if(ch === '"' && next === '"'){ cell += '"'; i++; }
+      else if(ch === '"'){ inQ = false; }
+      else cell += ch;
+    } else {
+      if(ch === '"'){ inQ = true; }
+      else if(ch === ','){ row.push(cell); cell = ''; }
+      else if(ch === '\n'){ row.push(cell); rows.push(row); row = []; cell = ''; }
+      else if(ch !== '\r'){ cell += ch; }
+    }
+  }
+  if(cell.length || row.length){ row.push(cell); rows.push(row); }
+  return rows;
+}
+function numVal(v){
+  const n = parseFloat(String(v == null ? '' : v).replace(/,/g, '').trim());
+  return isNaN(n) ? 0 : n;
+}
+function getDayTabNameForKey(dateKey){
+  const p = String(dateKey||'').split('-').map(Number);
+  if(p.length !== 3 || p.some(isNaN)) return 'Monday';
+  const d = new Date(p[0], p[1]-1, p[2]);
+  return ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][d.getDay()];
+}
+function estimateSugarFromDb(name, grams){
+  const low = String(name||'').toLowerCase();
+  const ing = KITCHEN_INGREDIENTS.find(x => low.includes(x.name.toLowerCase().split('(')[0].trim().slice(0,14)));
+  if(!ing) return 0;
+  return +((Number(ing.sug)||0) * (grams / 100)).toFixed(1);
+}
+function parseDaySheetMeals(csvText, dateKey){
+  const rows = parseCSV(csvText);
+  let currentSlot = 'Breakfast / Brunch';
+  let dayTotalCal = 0;
+  const meals = [];
+  for(let i = 0; i < rows.length; i++){
+    const r = rows[i];
+    if(!r || r.length < 5) continue;
+    const label = String(r[1] || '').trim();
+    const up = label.toUpperCase();
+    if(up === 'DAY TOTAL'){ dayTotalCal = numVal(r[4]); continue; }
+    if(up === 'DAILY TARGET' || up === 'REMAINING' || !label || up === 'SELECT' || up.startsWith('SELECT FOOD') || up.includes('SUBTOTAL')) continue;
+    if(up === 'BREAKFAST'){ currentSlot = 'Breakfast / Brunch'; continue; }
+    if(up === 'LUNCH'){ currentSlot = 'Lunch'; continue; }
+    if(up === 'DINNER'){ currentSlot = 'Dinner'; continue; }
+    if(up.startsWith('SNACKS')){ currentSlot = 'Afternoon Snack'; continue; }
+    if(up.includes('DAILY MEAL BUILDER')) continue;
+
+    const grams = numVal(r[2]);
+    const cal = numVal(r[4]);
+    const pro = numVal(r[5]);
+    const carb = numVal(r[6]);
+    const fat = numVal(r[7]);
+    const fib = numVal(r[8]);
+    if(cal <= 0 && pro <= 0 && carb <= 0 && fat <= 0) continue;
+    const sug = estimateSugarFromDb(label, grams || 100);
+    meals.push({
+      id: 'sh-' + dateKey + '-' + i,
+      name: grams > 0 ? `${label} (${grams}g)` : label,
+      slot: currentSlot,
+      cal: Math.round(cal),
+      pro: +pro.toFixed(1),
+      carb: +carb.toFixed(1),
+      fat: +fat.toFixed(1),
+      fib: +fib.toFixed(1),
+      sug: sug,
+      time: 'Sheet sync',
+      source: 'sheet'
+    });
+  }
+  return { meals, dayTotalCal };
+}
+function parseBodyProgressWeighIns(csvText){
+  const rows = parseCSV(csvText);
+  const out = [];
+  for(let i = 0; i < rows.length; i++){
+    const r = rows[i];
+    if(!r || r.length < 10) continue;
+    const dt = String(r[1] || '').trim();
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(dt)) continue;
+    const w = numVal(r[3]);
+    if(w < 25 || w > 300) continue;
+    out.push({
+      date: dt,
+      label: String(r[23] || r[22] || r[2] || 'Weigh-in').trim().slice(0, 28),
+      weight: +w.toFixed(1),
+      bmi: +numVal(r[4]).toFixed(1),
+      bodyFat: +numVal(r[5]).toFixed(1),
+      fatMass: +numVal(r[6]).toFixed(2),
+      subqFat: +numVal(r[7]).toFixed(1),
+      visceralFat: +numVal(r[8]).toFixed(1),
+      musclePct: +numVal(r[9]).toFixed(1),
+      muscleMass: +numVal(r[10]).toFixed(2),
+      skelPct: +numVal(r[11]).toFixed(1),
+      skelMass: +numVal(r[12]).toFixed(2),
+      bonePct: +numVal(r[13]).toFixed(1),
+      boneMass: +numVal(r[14]).toFixed(2),
+      ffm: +numVal(r[15]).toFixed(2),
+      waterPct: +numVal(r[16]).toFixed(1),
+      waterMass: +numVal(r[17]).toFixed(2),
+      proteinPct: +numVal(r[18]).toFixed(1),
+      proteinMass: +numVal(r[19]).toFixed(2),
+      metAge: Math.round(numVal(r[20])) || 30,
+      bmr: Math.round(numVal(r[21])) || 1700
+    });
+  }
+  return out;
+}
+function findWeeklySheetIdFromRollup(csvText, dateKey){
+  const rows = parseCSV(csvText);
+  for(const r of rows){
+    if(!r || r.length < 5) continue;
+    const start = String(r[2] || '').trim();
+    const end = String(r[3] || '').trim();
+    const sid = String(r[4] || '').trim();
+    if(/^\d{4}-\d{2}-\d{2}$/.test(start) && /^\d{4}-\d{2}-\d{2}$/.test(end) && sid.length > 20){
+      if(dateKey >= start && dateKey <= end) return sid;
+    }
+  }
+  return '';
+}
+
 async function fetchGvizCSV(sheetId, sheetName){
   const url = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(sheetName)}`;
   const res = await fetch(url, { cache: 'no-store' });
@@ -3748,31 +3904,69 @@ async function syncSheets(){
     setSyncBadge('Local only', 'local');
     return;
   }
-  const jobs = [];
-  if(sc.extraSheets && sc.extraSheets.dec21) jobs.push(['dec21', sc.extraSheets.dec21, 'Weekly Dashboard']);
-  if(sc.extraSheets && sc.extraSheets.dec28) jobs.push(['dec28', sc.extraSheets.dec28, 'Weekly Dashboard']);
-  if(sc.workoutSheetId) jobs.push(['workout', sc.workoutSheetId, 'Body Progress']);
-  if(sc.rollupSheetId) jobs.push(['rollup', sc.rollupSheetId, 'Weekly Rollup']);
-  if(!jobs.length){
-    showToast('Add a Spreadsheet ID in Settings to sync');
-    return;
-  }
   const btn = document.getElementById('syncBtn');
-  btn.classList.add('syncing');
+  if(btn) btn.classList.add('syncing');
   let okCount = 0;
-  await Promise.all(jobs.map(async ([key, id, tab]) => {
+  let foodCount = 0;
+  let wiCount = 0;
+  let activeWeeklyId = (sc.extraSheets && sc.extraSheets.dec28) || (sc.extraSheets && sc.extraSheets.dec21) || '';
+  const dayTab = getDayTabNameForKey(TODAY_KEY);
+
+  // 1. Discover exact Weekly Spreadsheet ID for TODAY_KEY from Master Rollup
+  if(sc.rollupSheetId){
     try{
-      const csv = await fetchGvizCSV(id, tab);
-      state.syncStatus[key] = csv && csv.length > 20 ? 'synced' : 'empty';
-      if(csv && csv.length > 20) okCount++;
+      const rCsv = await fetchGvizCSV(sc.rollupSheetId, 'Weekly Rollup');
+      state.syncStatus.rollup = 'synced';
+      okCount++;
+      const foundId = findWeeklySheetIdFromRollup(rCsv, TODAY_KEY);
+      if(foundId) activeWeeklyId = foundId;
     }catch(e){
-      state.syncStatus[key] = 'offline / check sharing';
+      state.syncStatus.rollup = 'error: ' + (e.message || 'fetch failed');
     }
-  }));
+  }
+
+  // 2. Fetch & PARSE Today's food items from the active Weekly Sheet day tab (e.g., Tuesday)
+  if(activeWeeklyId){
+    try{
+      const dCsv = await fetchGvizCSV(activeWeeklyId, dayTab);
+      const parsed = parseDaySheetMeals(dCsv, TODAY_KEY);
+      const localManual = (state.meals || []).filter(m => m.source !== 'sheet');
+      state.meals = parsed.meals.concat(localManual);
+      saveMeals();
+      foodCount = parsed.meals.length;
+      const totCal = parsed.dayTotalCal || parsed.meals.reduce((a,m) => a + m.cal, 0);
+      state.syncStatus.dec28 = `${dayTab}: ${foodCount} items (${Math.round(totCal)} kcal)`;
+      okCount++;
+    }catch(e){
+      state.syncStatus.dec28 = 'error: ' + (e.message || 'fetch failed');
+    }
+  }
+
+  // 3. Fetch & PARSE all Renpho weigh-ins from Body Progress tab
+  if(sc.workoutSheetId){
+    try{
+      const bCsv = await fetchGvizCSV(sc.workoutSheetId, 'Body Progress');
+      const wis = parseBodyProgressWeighIns(bCsv);
+      if(wis.length){
+        state.weighIns = wis;
+        lsSet('mf_weighins', state.weighIns);
+        wiCount = wis.length;
+        const latest = wis[wis.length - 1];
+        state.syncStatus.workout = `${wiCount} weigh-ins (latest ${latest.weight.toFixed(1)} kg on ${latest.date})`;
+      } else {
+        state.syncStatus.workout = 'connected (0 rows)';
+      }
+      okCount++;
+    }catch(e){
+      state.syncStatus.workout = 'error: ' + (e.message || 'fetch failed');
+    }
+  }
+
   state.syncStatus.lastSync = new Date().toLocaleTimeString('en-CA', { hour:'numeric', minute:'2-digit' });
-  btn.classList.remove('syncing');
-  setSyncBadge(okCount > 0 ? `Synced ${okCount}/${jobs.length} Sheets` : 'Local · check Sheet sharing', okCount > 0 ? 'ok' : 'pending');
-  showToast(okCount > 0 ? `Synced ${okCount}/${jobs.length} Sheets live` : 'Could not reach Sheets — using local data');
+  if(btn) btn.classList.remove('syncing');
+  setSyncBadge(okCount > 0 ? `Synced · ${foodCount} foods · ${wiCount} wt` : 'Local · check sharing', okCount > 0 ? 'ok' : 'pending');
+  renderAll();
+  showToast(okCount > 0 ? `Synced ${foodCount} food items & ${wiCount} weigh-ins!` : 'Could not reach Sheets — using local data');
 }
 
 // ============================================================
@@ -3880,16 +4074,31 @@ function init(){
   renderAll();
   if(!hasCompletedOnboarding()){
     openWelcomeFlow(1);
+  } else if(isSheetSyncEnabled()){
+    syncSheets();
   }
+  document.addEventListener('visibilitychange', () => {
+    if(!document.hidden && isSheetSyncEnabled()) syncSheets();
+  });
 }
 
 
 // ============================================================
 // FULL-SCREEN CALM 3-STEP WELCOME FLOW (First-Time Visitors)
 // ============================================================
+function closeWelcomeIfOpen(){
+  const ov = document.getElementById('welcomeOverlay');
+  if(ov){ ov.classList.remove('open'); ov.style.display = 'none'; }
+  const stage = document.getElementById('appStage');
+  if(stage) stage.style.display = '';
+  document.body.style.overflow = '';
+}
 function openWelcomeFlow(startStep){
   const ov = document.getElementById('welcomeOverlay');
   if(!ov) return;
+  const stage = document.getElementById('appStage');
+  if(stage) stage.style.display = 'none';
+  ov.style.display = 'flex';
   ov.classList.add('open');
   document.body.style.overflow = 'hidden';
 
@@ -3907,6 +4116,8 @@ function openWelcomeFlow(startStep){
     weight: 72,
     activity: 'moderate',
     goal: 'maintain',
+    trainingDays: 4,
+    experience: 'intermediate',
     manualOverride: false,
     targets: { cal: 2000, pro: 140, carb: 210, fat: 60, fib: 28, sug: 36 },
     storageMode: 'device'
@@ -3936,10 +4147,7 @@ function openWelcomeFlow(startStep){
       d.classList.toggle('done', idx < n);
     });
   }
-  function closeWelcome(){
-    ov.classList.remove('open');
-    document.body.style.overflow = '';
-  }
+  function closeWelcome(){ closeWelcomeIfOpen(); }
 
   function renderStep(){
     setDots(draft.step);
@@ -4062,6 +4270,25 @@ function openWelcomeFlow(startStep){
           </div>
         </div>
 
+        <div class="form-grid" style="margin:6px 0 4px">
+          <div class="field"><label>Training Days / Week</label>
+            <select class="input" id="wTrainDays">
+              <option value="3" ${draft.trainingDays==3?'selected':''}>3 days / week</option>
+              <option value="4" ${draft.trainingDays==4?'selected':''}>4 days / week</option>
+              <option value="5" ${draft.trainingDays==5?'selected':''}>5 days / week</option>
+              <option value="6" ${draft.trainingDays==6?'selected':''}>6 days / week</option>
+            </select>
+          </div>
+          <div class="field"><label>Experience</label>
+            <select class="input" id="wExp">
+              <option value="beginner" ${draft.experience==='beginner'?'selected':''}>Beginner</option>
+              <option value="intermediate" ${draft.experience==='intermediate'?'selected':''}>Intermediate</option>
+              <option value="returning" ${draft.experience==='returning'?'selected':''}>Returning</option>
+            </select>
+          </div>
+        </div>
+        <div class="wp-plan-box" id="wWorkoutPlanBox"></div>
+
         <div class="w-nav-row">
           <button type="button" class="btn-soft" id="wBackBtn">← Back</button>
           <button type="button" class="btn-primary full" id="wNextBtn">Next: Where to Save →</button>
@@ -4093,7 +4320,15 @@ function openWelcomeFlow(startStep){
       body.querySelector('#wIn').addEventListener('input', e => { draft.inches = Number(e.target.value)||0; syncPlanInputs(false); });
       body.querySelector('#wWeight').addEventListener('input', e => { draft.weight = Number(e.target.value)||72; syncPlanInputs(false); });
       body.querySelector('#wActivity').addEventListener('change', e => { draft.activity = e.target.value; syncPlanInputs(false); });
-      body.querySelector('#wGoal').addEventListener('change', e => { draft.goal = e.target.value; syncPlanInputs(false); });
+      function syncWorkoutBox(){
+        const wp = computeWorkoutPlan(draft.trainingDays, draft.experience, draft.goal);
+        const box = body.querySelector('#wWorkoutPlanBox');
+        if(box) box.innerHTML = `<b>Workout Plan: ${esc(wp.splitName)}</b><span>${esc(wp.schedule)} · ${esc(wp.focus)}</span>`;
+      }
+      body.querySelector('#wGoal').addEventListener('change', e => { draft.goal = e.target.value; syncPlanInputs(false); syncWorkoutBox(); });
+      body.querySelector('#wTrainDays').addEventListener('change', e => { draft.trainingDays = Number(e.target.value)||4; syncWorkoutBox(); });
+      body.querySelector('#wExp').addEventListener('change', e => { draft.experience = e.target.value; syncWorkoutBox(); });
+      syncWorkoutBox();
       body.querySelector('#wHcm').addEventListener('click', () => {
         draft.heightUnit = 'cm';
         body.querySelector('#wHcm').classList.add('active'); body.querySelector('#wHft').classList.remove('active');
@@ -4210,7 +4445,7 @@ function openWelcomeFlow(startStep){
           sug: Math.max(5, Number(draft.targets.sug)||calc.targets.sug)
         },
         tastes: draft.country === 'UAE' ? ['labneh','chicken','halloumi','chickpeas','lentils','salad'] : ['chicken','yogurt','eggs','lentils','spinach','salad'],
-        sex: draft.sex, heightCm: hCm, age: draft.age, activity: draft.activity, goal: draft.goal
+        sex: draft.sex, heightCm: hCm, age: draft.age, activity: draft.activity, goal: draft.goal, workoutPlan: computeWorkoutPlan(draft.trainingDays, draft.experience, draft.goal)
       });
       rawLsSet(pKey + 'mf_weighins', [{
         date: TODAY_KEY, label: 'Starting baseline', weight: wKg, bmi: +(wKg/(hM*hM)).toFixed(1),
