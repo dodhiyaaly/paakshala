@@ -3788,6 +3788,55 @@ async function syncSheets(){
     }catch(e){
       state.syncStatus.workout = 'error: ' + (e.message || 'fetch failed');
     }
+
+    // 3b. Fetch & PARSE recent workouts from Session Log & Set-by-Set Log
+    try{
+      const sessCsv = await fetchGvizCSV(sc.workoutSheetId, 'Session Log');
+      const sRows = typeof parseCSV === "function" ? parseCSV(sessCsv) : [];
+      const sessions = [];
+      for(let i = 1; i < sRows.length; i++){
+        const r = sRows[i];
+        if(!r || !r[0] || !/^\d{4}-\d{2}-\d{2}/.test(String(r[0]).trim())) continue;
+        sessions.push({
+          date: String(r[0]).trim(),
+          split: String(r[1] || '').trim(),
+          startTime: String(r[2] || '').trim(),
+          duration: r[3] || '',
+          bodyweight: r[4] || '',
+          rpe: r[5] || '',
+          totalSets: Number(r[6]) || 0,
+          totalVolume: String(r[7] || '').trim(),
+          completed: String(r[8] || '').trim(),
+          notes: String(r[9] || '').trim()
+        });
+      }
+      state.sheetSessions = sessions;
+      lsSet('mf_sheet_sessions', sessions);
+      try{
+        const setCsv = await fetchGvizCSV(sc.workoutSheetId, 'Set-by-Set Log');
+        const stRows = typeof parseCSV === "function" ? parseCSV(setCsv) : [];
+        const setsList = [];
+        for(let i = 1; i < stRows.length; i++){
+          const r = stRows[i];
+          if(!r || !r[0] || !/^\d{4}-\d{2}-\d{2}/.test(String(r[0]).trim())) continue;
+          setsList.push({
+            date: String(r[0]).trim(),
+            split: String(r[1] || '').trim(),
+            exercise: String(r[2] || '').trim(),
+            setNum: Number(r[3]) || 0,
+            weight: Number(r[4]) || 0,
+            reps: Number(r[5]) || 0,
+            rir: r[6] !== undefined && r[6] !== '' ? Number(r[6]) : '',
+            volume: Number(r[7]) || 0,
+            est1rm: Number(r[8]) || 0,
+            pr: String(r[9] || '').trim(),
+            notes: String(r[10] || '').trim()
+          });
+        }
+        state.sheetSets = setsList;
+        lsSet('mf_sheet_sets', setsList);
+      }catch(_setErr){}
+    }catch(_sessErr){}
   }
 
   state.syncStatus.lastSync = new Date().toLocaleTimeString('en-CA', { hour:'numeric', minute:'2-digit' });
