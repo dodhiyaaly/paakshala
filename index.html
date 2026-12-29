@@ -1172,6 +1172,81 @@ function getActiveAppsScriptUrl(){
   const sc = getSheetsConfig();
   return sc.enabled ? sc.appsScriptUrl : '';
 }
+const DEFAULT_ACTIVITY_DETAIL = {
+  jobType: 'desk',
+  steps: '75k_10k',
+  workoutDays: '3_4',
+  workoutIntensity: 'moderate'
+};
+
+function computeActivityPAL(opts){
+  const jobMap = { desk: 1.15, mixed: 1.28, active: 1.42, heavy: 1.58 };
+  const stepMap = { under5k: 0.00, '5k_75k': 0.04, '75k_10k': 0.08, '10k_125k': 0.12, '125k_plus': 0.17 };
+  const daysMap = { '0': 0, '1_2': 1.5, '3_4': 3.5, '5_6': 5.5, '7': 7 };
+  const intMap = { light: 0.014, moderate: 0.028, intense: 0.042 };
+
+  if(opts.jobType || opts.steps || opts.workoutDays !== undefined || opts.workoutIntensity){
+    const baseJob = jobMap[opts.jobType] !== undefined ? jobMap[opts.jobType] : 1.15;
+    let stepBonus = stepMap[opts.steps] !== undefined ? stepMap[opts.steps] : 0.08;
+    // Double-counting guard: scale step bonus by 0.5 for active/physical jobs
+    if(baseJob >= 1.42) stepBonus = stepBonus * 0.5;
+    const wDaysKey = String(opts.workoutDays !== undefined ? opts.workoutDays : '3_4');
+    const workoutDays = daysMap[wDaysKey] !== undefined ? daysMap[wDaysKey] : 0;
+    const intensityFactor = intMap[opts.workoutIntensity] !== undefined ? intMap[opts.workoutIntensity] : 0.028;
+    const rawPal = baseJob + stepBonus + (workoutDays * intensityFactor);
+    return +Math.min(1.95, Math.max(1.15, rawPal)).toFixed(3);
+  }
+  const legacyMap = { sedentary: 1.18, light: 1.28, moderate: 1.38, active: 1.52, very_active: 1.68 };
+  return legacyMap[opts.activity] || 1.38;
+}
+
+function renderDailyActivityGridHTML(prefix, act){
+  const a = Object.assign({}, DEFAULT_ACTIVITY_DETAIL, act || {});
+  const isNone = String(a.workoutDays) === '0';
+  return `
+    <div class="eyebrow" style="margin:8px 0 5px">Daily Activity</div>
+    <div class="form-grid" style="margin-bottom:6px">
+      <div class="field">
+        <label>Your job / daily routine</label>
+        <select class="input" id="${prefix}JobType">
+          <option value="desk" ${a.jobType==='desk'?'selected':''}>Desk job / mostly sitting</option>
+          <option value="mixed" ${a.jobType==='mixed'?'selected':''}>Mixed sitting &amp; standing</option>
+          <option value="active" ${a.jobType==='active'?'selected':''}>Active on my feet</option>
+          <option value="heavy" ${a.jobType==='heavy'?'selected':''}>Heavy physical job</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Average daily steps</label>
+        <select class="input" id="${prefix}Steps">
+          <option value="under5k" ${a.steps==='under5k'?'selected':''}>Under 5,000 steps</option>
+          <option value="5k_75k" ${a.steps==='5k_75k'?'selected':''}>5,000 – 7,500 steps</option>
+          <option value="75k_10k" ${a.steps==='75k_10k'?'selected':''}>7,500 – 10,000 steps</option>
+          <option value="10k_125k" ${a.steps==='10k_125k'?'selected':''}>10,000 – 12,500 steps</option>
+          <option value="125k_plus" ${a.steps==='125k_plus'?'selected':''}>12,500+ steps</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Workouts per week</label>
+        <select class="input" id="${prefix}WorkoutDays">
+          <option value="0" ${String(a.workoutDays)==='0'?'selected':''}>None (0 days)</option>
+          <option value="1_2" ${a.workoutDays==='1_2'?'selected':''}>1 – 2 days / week</option>
+          <option value="3_4" ${a.workoutDays==='3_4'?'selected':''}>3 – 4 days / week</option>
+          <option value="5_6" ${a.workoutDays==='5_6'?'selected':''}>5 – 6 days / week</option>
+          <option value="7" ${String(a.workoutDays)==='7'?'selected':''}>Every day (7 days)</option>
+        </select>
+      </div>
+      <div class="field" id="${prefix}IntensityWrap" style="opacity:${isNone?'0.5':'1'};transition:opacity 0.15s">
+        <label>Workout intensity</label>
+        <select class="input" id="${prefix}WorkoutIntensity" ${isNone?'disabled':''}>
+          <option value="light" ${a.workoutIntensity==='light'?'selected':''}>Light (yoga, easy walks)</option>
+          <option value="moderate" ${a.workoutIntensity==='moderate'?'selected':''}>Moderate (weights, jogging)</option>
+          <option value="intense" ${a.workoutIntensity==='intense'?'selected':''}>Intense (heavy lifting, HIIT)</option>
+        </select>
+      </div>
+    </div>
+  `;
+}
+
 function computeMifflinTargets(opts){
   const weightKg = Math.max(30, Number(opts.weightKg) || 70);
   const heightCm = Math.max(120, Number(opts.heightCm) || 170);
@@ -1185,9 +1260,7 @@ function computeMifflinTargets(opts){
     : Math.round(10 * weightKg + 6.25 * heightCm - 5 * age + (isMale ? 5 : -161));
   const formulaName = useKatch ? 'Katch-McArdle' : 'Mifflin-St Jeor';
 
-  // Calibrated real-world activity multipliers (prevents over-estimation for desk jobs)
-  const actMap = { sedentary: 1.18, light: 1.28, moderate: 1.38, active: 1.52, very_active: 1.68 };
-  const mult = actMap[opts.activity] || 1.38;
+  const mult = computeActivityPAL(opts);
   const tdee = Math.round(bmr * mult);
 
   const goal = opts.goal || 'maintain';
@@ -1226,7 +1299,7 @@ function computeMifflinTargets(opts){
   const fib = Math.min(40, Math.max(25, Math.round((cal / 1000) * 14)));
   const sug = isMale ? 36 : 25;
 
-  const summaryLine = `Estimated resting burn: ${bmr.toLocaleString()} kcal · Daily maintenance: ${tdee.toLocaleString()} kcal · ${goalLabel}: ~${cal.toLocaleString()} kcal`;
+  const summaryLine = `Resting burn: ${bmr.toLocaleString()} kcal · Maintenance: ${tdee.toLocaleString()} kcal · ${goalLabel}: ${cal.toLocaleString()} kcal`;
   return { bmr, tdee, mult, formulaName, goalLabel, summaryLine, targets: { cal, pro, carb, fat, fib, sug } };
 }
 
@@ -1334,6 +1407,10 @@ const DEFAULT_PROFILE = {
   heightCm: 170,
   age: 30,
   activity: 'moderate',
+  jobType: 'desk',
+  steps: '75k_10k',
+  workoutDays: '3_4',
+  workoutIntensity: 'moderate',
   goal: 'maintain'
 };
 
@@ -3281,17 +3358,8 @@ function openCreateProfileSheet(){
           <label>Weight <span class="unit-seg"><button type="button" id="npWkg" class="active">kg</button><button type="button" id="npWlb">lbs</button></span></label>
           <input class="input" type="number" inputmode="decimal" id="npWeight" value="72" step="0.5" min="30" max="250" required>
         </div>
-        <div class="field" style="grid-column:1/-1">
-          <label>Activity Level</label>
-          <select class="input" id="npActivity">
-            <option value="sedentary">Sedentary — desk job, mostly sitting (&lt;5k steps)</option>
-            <option value="light">Lightly active — desk job + walks or 1–2 workouts/wk (5–7.5k steps)</option>
-            <option value="moderate" selected>Moderately active — desk job + 8–10k steps or 3–5 workouts/wk</option>
-            <option value="active">Very active — on your feet + 5–6 intense workouts/wk (10–12.5k+ steps)</option>
-            <option value="very_active">Extra active — heavy physical job or daily athletic training</option>
-          </select>
-        </div>
       </div>
+      ${renderDailyActivityGridHTML('np', DEFAULT_ACTIVITY_DETAIL)}
 
       <div class="calc-preview" id="npCalcPreview">
         <div class="plan-meta-row">
@@ -3331,7 +3399,10 @@ function openCreateProfileSheet(){
       age: Number(document.getElementById('npAge').value) || 30,
       heightCm: hCm,
       weightKg: wKg,
-      activity: document.getElementById('npActivity').value,
+      jobType: (document.getElementById('npJobType')||{}).value || 'desk',
+      steps: (document.getElementById('npSteps')||{}).value || '75k_10k',
+      workoutDays: (document.getElementById('npWorkoutDays')||{}).value || '3_4',
+      workoutIntensity: (document.getElementById('npWorkoutIntensity')||{}).value || 'moderate',
       goal: document.getElementById('npGoal').value
     };
   }
@@ -3387,7 +3458,7 @@ function openCreateProfileSheet(){
     document.getElementById('npWlb').classList.add('active'); document.getElementById('npWkg').classList.remove('active');
     updatePreview(false);
   });
-  ['npSex','npAge','npGoal','npHeightCm','npFt','npIn','npWeight','npActivity'].forEach(id => {
+  ['npSex','npAge','npGoal','npHeightCm','npFt','npIn','npWeight','npJobType','npSteps','npWorkoutDays','npWorkoutIntensity'].forEach(id => {
     const el = document.getElementById(id);
     if(el){ el.addEventListener('input', () => updatePreview(false)); el.addEventListener('change', () => updatePreview(false)); }
   });
@@ -3430,7 +3501,7 @@ function openCreateProfileSheet(){
       sheetsConfig: { enabled: false, rollupSheetId: '', workoutSheetId: '', appsScriptUrl: '', extraSheets: {} },
       targets: chosenTargets,
       tastes: country === 'UAE' ? ['labneh','chicken','halloumi','chickpeas','lentils','salad'] : ['chicken','yogurt','eggs','lentils','spinach','salad'],
-      sex: vals.sex, heightCm: vals.heightCm, weightKg: vals.weightKg, age: vals.age, activity: vals.activity, goal: vals.goal
+      sex: vals.sex, heightCm: vals.heightCm, weightKg: vals.weightKg, age: vals.age, jobType: vals.jobType, steps: vals.steps, workoutDays: vals.workoutDays, workoutIntensity: vals.workoutIntensity, goal: vals.goal
     });
     rawLsSet(pKey + 'mf_weighins', []);
     rawLsSet(pKey + 'mf_logs_' + TODAY_KEY, []);
@@ -3465,7 +3536,11 @@ function openProfileSheet(){
         </div>
       </div>
 
-      <div class="eyebrow" style="margin:12px 0 6px">Daily Goals</div>
+      ${renderDailyActivityGridHTML('pf', p)}
+      <div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0 6px">
+        <div class="eyebrow" style="margin:0">Daily Goals</div>
+        <button type="button" class="btn-soft btn-sm" id="pfRecalcBtn" style="font-size:10.5px;padding:4px 9px">↺ Recalculate</button>
+      </div>
       <div class="form-grid">
         <div class="field"><label>Calories (kcal)</label><input class="input" type="number" inputmode="numeric" id="pfCal" value="${t.cal}"></div>
         <div class="field"><label>Protein (g)</label><input class="input" type="number" inputmode="numeric" id="pfPro" value="${t.pro}"></div>
@@ -3526,11 +3601,46 @@ function openProfileSheet(){
   document.getElementById('pfSwitchBtn').addEventListener('click', openProfileSwitcherSheet);
   const rwBtn = document.getElementById('pfReplayWelcomeBtn');
   if(rwBtn) rwBtn.addEventListener('click', () => { closeSheet(); openWelcomeFlow(1); });
+  const pfWd = document.getElementById('pfWorkoutDays');
+  if(pfWd) pfWd.addEventListener('change', () => {
+    const isNone = String(pfWd.value) === '0';
+    const intEl = document.getElementById('pfWorkoutIntensity');
+    const intWrap = document.getElementById('pfIntensityWrap');
+    if(intEl) intEl.disabled = isNone;
+    if(intWrap) intWrap.style.opacity = isNone ? '0.5' : '1';
+  });
+  const pfRecalc = document.getElementById('pfRecalcBtn');
+  if(pfRecalc) pfRecalc.addEventListener('click', () => {
+    const wi = state.weighIns && state.weighIns.length ? state.weighIns[state.weighIns.length - 1] : null;
+    const c = computeMifflinTargets({
+      sex: state.profile.sex,
+      age: state.profile.age,
+      heightCm: state.profile.heightCm,
+      weightKg: (wi && wi.weight) || state.profile.weightKg || 72,
+      bodyFatPct: (wi && wi.bodyFat) || state.profile.bodyFatPct || '',
+      jobType: (document.getElementById('pfJobType')||{}).value || 'desk',
+      steps: (document.getElementById('pfSteps')||{}).value || '75k_10k',
+      workoutDays: (document.getElementById('pfWorkoutDays')||{}).value || '3_4',
+      workoutIntensity: (document.getElementById('pfWorkoutIntensity')||{}).value || 'moderate',
+      goal: state.profile.goal || 'maintain'
+    });
+    document.getElementById('pfCal').value = c.targets.cal;
+    document.getElementById('pfPro').value = c.targets.pro;
+    document.getElementById('pfCarb').value = c.targets.carb;
+    document.getElementById('pfFat').value = c.targets.fat;
+    document.getElementById('pfFib').value = c.targets.fib;
+    document.getElementById('pfSug').value = c.targets.sug;
+    showToast(c.summaryLine);
+  });
 
   document.getElementById('profileForm').addEventListener('submit', e => {
     e.preventDefault();
     state.profile.name = document.getElementById('pfName').value.trim() || 'User';
     state.profile.country = document.getElementById('pfCountry').value;
+    state.profile.jobType = (document.getElementById('pfJobType')||{}).value || 'desk';
+    state.profile.steps = (document.getElementById('pfSteps')||{}).value || '75k_10k';
+    state.profile.workoutDays = (document.getElementById('pfWorkoutDays')||{}).value || '3_4';
+    state.profile.workoutIntensity = (document.getElementById('pfWorkoutIntensity')||{}).value || 'moderate';
     state.profile.storageMode = 'device';
     state.profile.targets = {
       cal: Math.max(800, Number(document.getElementById('pfCal').value)||2000),
@@ -3943,6 +4053,10 @@ function openWelcomeFlow(startStep){
     weight: 72,
     bodyFatPct: '',
     activity: 'moderate',
+    jobType: 'desk',
+    steps: '75k_10k',
+    workoutDays: '3_4',
+    workoutIntensity: 'moderate',
     goal: 'maintain',
     trainingDays: 4,
     experience: 'intermediate',
@@ -3963,7 +4077,9 @@ function openWelcomeFlow(startStep){
   function recalcDraft(force){
     const calc = computeMifflinTargets({
       sex: draft.sex, age: draft.age, heightCm: getDraftHeightCm(),
-      weightKg: getDraftWeightKg(), bodyFatPct: draft.bodyFatPct, activity: draft.activity, goal: draft.goal
+      weightKg: getDraftWeightKg(), bodyFatPct: draft.bodyFatPct,
+      jobType: draft.jobType, steps: draft.steps, workoutDays: draft.workoutDays, workoutIntensity: draft.workoutIntensity,
+      goal: draft.goal
     });
     if(force || !draft.manualOverride) draft.targets = Object.assign({}, calc.targets);
     return calc;
@@ -4053,15 +4169,9 @@ function openWelcomeFlow(startStep){
             <label>Body fat % (optional)</label>
             <input class="input" type="number" inputmode="decimal" id="wBodyFat" value="${draft.bodyFatPct}" min="5" max="60" step="0.5" placeholder="Optional — for a sharper estimate">
           </div>
-          <div class="field" style="grid-column:1/-1"><label>Daily Activity</label>
-            <select class="input" id="wActivity">
-              <option value="sedentary" ${draft.activity==='sedentary'?'selected':''}>Sedentary — desk job, mostly sitting (&lt;5k steps)</option>
-              <option value="light" ${draft.activity==='light'?'selected':''}>Lightly active — desk job + walks or 1–2 workouts/wk (5–7.5k steps)</option>
-              <option value="moderate" ${draft.activity==='moderate'?'selected':''}>Moderately active — desk job + 8–10k steps or 3–5 workouts/wk</option>
-              <option value="active" ${draft.activity==='active'?'selected':''}>Very active — on your feet + 5–6 intense workouts/wk (10–12.5k+ steps)</option>
-              <option value="very_active" ${draft.activity==='very_active'?'selected':''}>Extra active — heavy physical job or daily athletic training</option>
-            </select>
-          </div>
+        </div>
+        ${renderDailyActivityGridHTML('w', draft)}
+        <div class="form-grid" style="margin-bottom:6px">
           <div class="field" style="grid-column:1/-1"><label>Goal</label>
             <select class="input" id="wGoal">
               <option value="lose" ${draft.goal==='lose'?'selected':''}>Lose weight (steady, ~0.5 kg / wk)</option>
@@ -4141,7 +4251,22 @@ function openWelcomeFlow(startStep){
       body.querySelector('#wIn').addEventListener('input', e => { draft.inches = Number(e.target.value)||0; syncPlanInputs(false); });
       body.querySelector('#wWeight').addEventListener('input', e => { draft.weight = Number(e.target.value)||72; syncPlanInputs(false); });
       const wbf = body.querySelector('#wBodyFat'); if(wbf) wbf.addEventListener('input', e => { draft.bodyFatPct = e.target.value.trim(); syncPlanInputs(false); });
-      body.querySelector('#wActivity').addEventListener('change', e => { draft.activity = e.target.value; syncPlanInputs(false); });
+      ['JobType','Steps','WorkoutDays','WorkoutIntensity'].forEach(k => {
+        const el = body.querySelector('#w' + k);
+        if(!el) return;
+        el.addEventListener('change', e => {
+          const prop = k.charAt(0).toLowerCase() + k.slice(1);
+          draft[prop] = e.target.value;
+          if(k === 'WorkoutDays'){
+            const isNone = String(draft.workoutDays) === '0';
+            const intEl = body.querySelector('#wWorkoutIntensity');
+            const intWrap = body.querySelector('#wIntensityWrap');
+            if(intEl) intEl.disabled = isNone;
+            if(intWrap) intWrap.style.opacity = isNone ? '0.5' : '1';
+          }
+          syncPlanInputs(false);
+        });
+      });
       function syncWorkoutBox(){
         const wp = computeWorkoutPlan(draft.trainingDays, draft.experience, draft.goal);
         const box = body.querySelector('#wWorkoutPlanBox');
@@ -4210,7 +4335,7 @@ function openWelcomeFlow(startStep){
             sug: Math.max(5, Number(draft.targets.sug)||calc.targets.sug)
           },
           tastes: draft.country === 'UAE' ? ['labneh','chicken','halloumi','chickpeas','lentils','salad'] : ['chicken','yogurt','eggs','lentils','spinach','salad'],
-          sex: draft.sex, heightCm: hCm, weightKg: wKg, age: draft.age, activity: draft.activity, goal: draft.goal,
+          sex: draft.sex, heightCm: hCm, weightKg: wKg, bodyFatPct: draft.bodyFatPct, age: draft.age, jobType: draft.jobType, steps: draft.steps, workoutDays: draft.workoutDays, workoutIntensity: draft.workoutIntensity, goal: draft.goal,
           workoutPlan: computeWorkoutPlan(draft.trainingDays, draft.experience, draft.goal)
         });
         rawLsSet(pKey + 'mf_weighins', []);
