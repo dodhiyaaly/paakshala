@@ -753,6 +753,73 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .wp-plan-box b { font-size: 12px; color: var(--forest); display: block; }
 .wp-plan-box span { font-size: 10.5px; color: var(--ink-2); display: block; margin-top: 2px; line-height: 1.35; }
 
+
+/* v6 Consumer UX Polish */
+.adv-details {
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.adv-details > summary {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-3);
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 2px;
+  user-select: none;
+}
+.adv-details > summary::-webkit-details-marker { display: none; }
+.adv-details > summary::after {
+  content: '›';
+  font-size: 16px;
+  line-height: 1;
+  transform: rotate(90deg);
+  transition: transform 0.2s ease;
+  color: var(--ink-3);
+}
+.adv-details[open] > summary::after { transform: rotate(-90deg); }
+.adv-body {
+  padding-top: 10px;
+}
+.w-calm-list {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  text-align: left;
+  margin: 18px 0 22px;
+  padding: 0 4px;
+}
+.w-calm-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.w-calm-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--sage);
+  margin-top: 7px;
+  flex-shrink: 0;
+}
+.empty-state-box {
+  text-align: center;
+  padding: 18px 14px;
+  background: #FAF8F5;
+  border: 1px dashed var(--line);
+  border-radius: 14px;
+  color: var(--ink-3);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
 </style>
 </head>
 <body>
@@ -814,7 +881,7 @@ html, body { max-width: 100%; overflow-x: hidden; }
             <input type="checkbox" id="includeOtherCountriesChk">
             <span id="includeOtherCountriesLbl">Include other countries</span>
           </label>
-          <span class="sync-pill local" id="headerSyncBadge">Local only</span>
+          <span class="sync-pill local" id="headerSyncBadge">On this phone</span>
         </div>
         <!-- Mode 1: Browse -->
         <div id="rmBrowsePane">
@@ -977,7 +1044,6 @@ html, body { max-width: 100%; overflow-x: hidden; }
     <div class="welcome-dots" id="welcomeDots">
       <div class="w-dot active" data-dot="1"></div>
       <div class="w-dot" data-dot="2"></div>
-      <div class="w-dot" data-dot="3"></div>
     </div>
     <div class="w-card" id="welcomeCardBody"></div>
   </div>
@@ -1124,28 +1190,34 @@ function computeMifflinTargets(opts){
   const sug = Math.min(45, Math.max(25, Math.round(cal * 0.065 / 4)));
   return { bmr, tdee, targets: { cal, pro, carb, fat, fib, sug } };
 }
-const SUPABASE_SQL_SNIPPET = `create table if not exists public.paakshala_backups (
-  user_id uuid primary key references auth.users(id) on delete cascade,
-  email text,
-  country text default 'CA',
-  payload jsonb not null default '{}'::jsonb,
-  updated_at timestamptz not null default now()
-);
-alter table public.paakshala_backups enable row level security;
-create policy "Users manage own backup"
-  on public.paakshala_backups for all
-  using (auth.uid() = user_id)
-  with check (auth.uid() = user_id);`;
+
+function csvEscape(v){
+  const s = String(v == null ? '' : v);
+  return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function downloadCsvReport(){
+  const lines = [['Section','Date','Time / Note','Item','Calories (kcal)','Protein (g)','Carbs (g)','Fat (g)','Fiber (g)','Sugar (g)','Weight (kg)','Body Fat (%)']];
+  (state.meals || []).forEach(m => {
+    lines.push(['Food', TODAY_KEY, m.slot || '', m.name || '', m.cal || 0, m.pro || 0, m.carb || 0, m.fat || 0, m.fib || 0, m.sug || 0, '', '']);
+  });
+  (state.weighIns || []).forEach(w => {
+    lines.push(['Weigh-In', w.date || '', w.label || '', '', '', '', '', '', '', '', w.weight || '', w.bodyFat || '']);
+  });
+  const csv = lines.map(r => r.map(csvEscape).join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `paakshala-${(state.profile.name||'report').toLowerCase().replace(/[^a-z0-9]+/g,'-')}-report.csv`;
+  a.click();
+  showToast('Downloaded CSV report');
+}
 
 function buildActiveProfilePayload(){
   return {
-    version: 3,
+    version: 6,
     profileId: state.activeProfileId,
     exportedAt: new Date().toISOString(),
-    profile: Object.assign({}, state.profile, {
-      // Never embed auth accessToken inside exported cloud payload
-      supabaseConfig: Object.assign({}, state.profile.supabaseConfig || {}, { accessToken: '' })
-    }),
+    profile: Object.assign({}, state.profile),
     meals: state.meals,
     favorites: state.favorites,
     weighIns: state.weighIns,
@@ -1153,175 +1225,6 @@ function buildActiveProfilePayload(){
     kitchenPicks: state.kitchenPicks
   };
 }
-function getSupabaseCfg(){
-  return Object.assign({ url:'', anonKey:'', userEmail:'', accessToken:'', userId:'', lastSync:'' }, (state.profile && state.profile.supabaseConfig) || {});
-}
-function getFamilyCfg(){
-  return Object.assign({ url:'', passcode:'', backupName:'', lastSync:'' }, (state.profile && state.profile.familyBackupConfig) || {});
-}
-async function supabaseAuthRequest(mode, email, password){
-  const cfg = getSupabaseCfg();
-  const base = String(cfg.url || '').trim().replace(/\/+$/, '');
-  const key = String(cfg.anonKey || '').trim();
-  if(!base || !key) throw new Error('Supabase Project URL and Anon Key are required.');
-  const endpoint = mode === 'signup'
-    ? base + '/auth/v1/signup'
-    : base + '/auth/v1/token?grant_type=password';
-  const res = await fetch(endpoint, {
-    method: 'POST',
-    headers: { 'apikey': key, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password })
-  });
-  const data = await res.json().catch(() => ({}));
-  if(!res.ok) throw new Error(data.error_description || data.msg || data.message || ('HTTP ' + res.status));
-  return data;
-}
-async function supabaseSyncUp(){
-  const cfg = getSupabaseCfg();
-  const base = String(cfg.url || '').trim().replace(/\/+$/, '');
-  const key = String(cfg.anonKey || '').trim();
-  if(!base || !key || !cfg.accessToken || !cfg.userId){
-    showToast('Sign in to Supabase first — data stays safe on this device');
-    return { ok: false };
-  }
-  try{
-    const res = await fetch(base + '/rest/v1/paakshala_backups?on_conflict=user_id', {
-      method: 'POST',
-      headers: {
-        'apikey': key,
-        'Authorization': 'Bearer ' + cfg.accessToken,
-        'Content-Type': 'application/json',
-        'Prefer': 'resolution=merge-duplicates,return=minimal'
-      },
-      body: JSON.stringify({
-        user_id: cfg.userId,
-        email: cfg.userEmail,
-        country: state.profile.country || 'CA',
-        payload: buildActiveProfilePayload(),
-        updated_at: new Date().toISOString()
-      })
-    });
-    if(!res.ok) throw new Error('HTTP ' + res.status);
-    const ts = new Date().toLocaleTimeString('en-CA', { hour:'numeric', minute:'2-digit' });
-    state.profile.supabaseConfig = Object.assign({}, cfg, { lastSync: ts });
-    saveProfile();
-    setSyncBadge('Cloud · ' + ts, 'ok');
-    showToast('Synced to private Supabase backup');
-    return { ok: true };
-  }catch(err){
-    setSyncBadge('Local · cloud pending', 'pending');
-    showToast('Cloud sync failed — saved locally');
-    return { ok: false, error: err.message };
-  }
-}
-async function supabaseSyncDown(){
-  const cfg = getSupabaseCfg();
-  const base = String(cfg.url || '').trim().replace(/\/+$/, '');
-  const key = String(cfg.anonKey || '').trim();
-  if(!base || !key || !cfg.accessToken || !cfg.userId){
-    showToast('Sign in to Supabase first');
-    return { ok: false };
-  }
-  try{
-    const res = await fetch(base + '/rest/v1/paakshala_backups?user_id=eq.' + encodeURIComponent(cfg.userId) + '&select=payload,updated_at', {
-      headers: { 'apikey': key, 'Authorization': 'Bearer ' + cfg.accessToken }
-    });
-    const rows = await res.json().catch(() => []);
-    if(!res.ok || !Array.isArray(rows) || !rows.length) throw new Error('No cloud backup found yet');
-    const data = rows[0].payload;
-    if(data){
-      applyImportedConfigObject(Object.assign({}, data, { configType: 'full_backup' }));
-      return { ok: true };
-    }
-    throw new Error('Empty payload');
-  }catch(err){
-    showToast(err.message || 'Could not restore from Supabase');
-    return { ok: false };
-  }
-}
-async function familyDriveBackup(){
-  const fc = getFamilyCfg();
-  const url = String(fc.url || '').trim();
-  if(!url){
-    showToast('Add Family Backup /exec URL first — saved locally');
-    return { ok: false };
-  }
-  const body = {
-    action: 'saveFamilyBackup',
-    passcode: fc.passcode || '',
-    profileId: state.activeProfileId,
-    name: fc.backupName || state.profile.name || 'Family Member',
-    country: state.profile.country || 'CA',
-    payload: buildActiveProfilePayload()
-  };
-  try{
-    await fetch(url, {
-      method: 'POST',
-      mode: 'no-cors',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(body)
-    });
-    const ts = new Date().toLocaleTimeString('en-CA', { hour:'numeric', minute:'2-digit' });
-    state.profile.familyBackupConfig = Object.assign({}, fc, { lastSync: ts });
-    saveProfile();
-    setSyncBadge('Family Drive · ' + ts, 'ok');
-    showToast('Sent family backup to separate Drive folder');
-    return { ok: true };
-  }catch(err){
-    setSyncBadge('Local · backup pending', 'pending');
-    showToast('Saved locally — family backup pending');
-    return { ok: false };
-  }
-}
-async function familyDriveRestore(){
-  const fc = getFamilyCfg();
-  const url = String(fc.url || '').trim();
-  if(!url){
-    showToast('Add Family Backup /exec URL first');
-    return { ok: false };
-  }
-  try{
-    const qs = `?action=loadFamilyBackup&profileId=${encodeURIComponent(state.activeProfileId)}&name=${encodeURIComponent(fc.backupName || state.profile.name || '')}&passcode=${encodeURIComponent(fc.passcode || '')}`;
-    const res = await fetch(url + qs, { method: 'GET', cache: 'no-store' });
-    const json = await res.json().catch(() => null);
-    if(json && json.payload){
-      applyImportedConfigObject(json.payload);
-      showToast('Restored from Family Drive backup');
-      return { ok: true };
-    }
-    throw new Error((json && json.error) || 'No backup found for this profile/passcode');
-  }catch(err){
-    showToast(err.message || 'Could not restore — check URL/CORS/passcode');
-    return { ok: false };
-  }
-}
-function renderStorageOptionRadios(prefix, activeMode){
-  return `<div class="storage-opts" id="${prefix}StorageOpts">
-    <label class="storage-card ${activeMode==='device'?'active':''}">
-      <input type="radio" name="${prefix}StorageMode" value="device" ${activeMode==='device'?'checked':''}>
-      <div>
-        <div class="storage-card-title">This Device Only (Default)</div>
-        <div class="storage-card-sub">Instant private localStorage on this phone. Includes 1-tap JSON Export/Import backup.</div>
-      </div>
-    </label>
-    <label class="storage-card ${activeMode==='supabase'?'active':''}">
-      <input type="radio" name="${prefix}StorageMode" value="supabase" ${activeMode==='supabase'?'checked':''}>
-      <div>
-        <div class="storage-card-title">Private Cloud Login (Friends — Email via Supabase)</div>
-        <div class="storage-card-sub">Personal email login. Zero data touches any Drive folder or Google Sheets.</div>
-      </div>
-    </label>
-    <label class="storage-card ${activeMode==='family'?'active':''}">
-      <input type="radio" name="${prefix}StorageMode" value="family" ${activeMode==='family'?'checked':''}>
-      <div>
-        <div class="storage-card-title">Family Backup (Separate Drive Folder)</div>
-        <div class="storage-card-sub">Optional Drive backup via separate /exec URL + passcode. Never touches owner Sheets.</div>
-      </div>
-    </label>
-  </div>`;
-}
-
-
 function computeWorkoutPlan(daysPerWeek, exp, goal){
   const d = Number(daysPerWeek) || 4;
   const ex = exp || 'intermediate';
@@ -1356,7 +1259,7 @@ function updateProfileChip(){
 async function postToAppsScript(payload){
   const url = getActiveAppsScriptUrl();
   if(!url){
-    setSyncBadge('Local only', 'local');
+    setSyncBadge('On this phone', 'local');
     return { ok: false, localOnly: true };
   }
   try{
@@ -1380,19 +1283,12 @@ async function postToAppsScript(payload){
 // 3. APP STATE (Clean Public Defaults — Zero Personal Data)
 // ============================================================
 const TODAY_KEY = getTodayLocalKey();
-const EMPTY_WEIGHIN = {
-  date: TODAY_KEY, label: 'Starter baseline', weight: 70.0, bmi: 24.2, bodyFat: 22.0,
-  fatMass: 15.4, subqFat: 19.0, visceralFat: 7.0, musclePct: 73.0, muscleMass: 51.1,
-  skelPct: 47.0, skelMass: 32.9, bonePct: 4.1, boneMass: 2.9, ffm: 54.6,
-  waterPct: 56.0, waterMass: 39.2, proteinPct: 17.0, proteinMass: 11.9, metAge: 30, bmr: 1620
-};
+const EMPTY_WEIGHIN = null;
 const DEFAULT_PROFILE = {
-  name: 'Guest',
+  name: '',
   country: 'CA',
   sheetsConfig: { enabled: false, rollupSheetId: '', workoutSheetId: '', appsScriptUrl: '', extraSheets: {} },
-  storageMode: 'device', // 'device' | 'supabase' | 'family'
-  supabaseConfig: { url: '', anonKey: '', userEmail: '', accessToken: '', userId: '', lastSync: '' },
-  familyBackupConfig: { url: '', passcode: '', backupName: '', lastSync: '' },
+  storageMode: 'device',
   targets: { cal:2000, pro:140, carb:210, fat:60, fib:28, sug:36 },
   tastes: ['chicken','yogurt','eggs','lentils','spinach','salad'],
   sex: 'male',
@@ -1409,9 +1305,9 @@ const state = {
   profile: Object.assign({}, DEFAULT_PROFILE, lsGet('mf_profile', {})),
   meals: lsGet('mf_logs_' + TODAY_KEY, []),
   favorites: lsGet('mf_favs', []),
-  weighIns: lsGet('mf_weighins', [Object.assign({}, EMPTY_WEIGHIN)]),
+  weighIns: lsGet('mf_weighins', []),
   syncStatus: { dec21:'not configured', dec28:'not configured', workout:'not configured', rollup:'not configured', lastSync:null },
-  syncBadgeText: 'Local only',
+  syncBadgeText: 'On this phone',
   syncBadgeMode: 'local',
   editingMealId: null,
   actionLock: false,
@@ -1441,8 +1337,8 @@ const state = {
 };
 state.profile.targets = Object.assign({}, DEFAULT_PROFILE.targets, state.profile.targets || {});
 state.profile.sheetsConfig = Object.assign({}, DEFAULT_PROFILE.sheetsConfig, state.profile.sheetsConfig || {});
-if(!Array.isArray(state.weighIns) || !state.weighIns.length){
-  state.weighIns = [Object.assign({}, EMPTY_WEIGHIN)];
+if(!Array.isArray(state.weighIns)){
+  state.weighIns = [];
 }
 
 function reloadProfileState(profileId){
@@ -1450,7 +1346,7 @@ function reloadProfileState(profileId){
   rawLsSet(ACTIVE_PROFILE_KEY, profileId);
   state.activeProfileId = profileId;
   state.profilesMeta = getProfilesMeta();
-  const meta = state.profilesMeta.find(p => p.id === profileId) || { name:'Guest', country:'CA' };
+  const meta = state.profilesMeta.find(p => p.id === profileId) || { name:'', country:'CA' };
   const defProf = Object.assign({}, DEFAULT_PROFILE, {
     name: meta.name,
     country: meta.country || 'CA',
@@ -1461,7 +1357,7 @@ function reloadProfileState(profileId){
   state.profile.sheetsConfig = Object.assign({}, defProf.sheetsConfig, state.profile.sheetsConfig || {});
   state.meals = lsGet('mf_logs_' + TODAY_KEY, []);
   state.favorites = lsGet('mf_favs', []);
-  state.weighIns = lsGet('mf_weighins', [Object.assign({}, EMPTY_WEIGHIN)]);
+  state.weighIns = lsGet('mf_weighins', []);
   state.workoutLogs = lsGet('mf_workout_draft', {});
   state.kitchenPicks = lsGet('mf_kitchen_picks', {});
   state.kitchenSearch = '';
@@ -1477,7 +1373,7 @@ function reloadProfileState(profileId){
   initWorkoutSplit('Legs & Core');
   updateProfileChip();
   const syncOn = isSheetSyncEnabled();
-  setSyncBadge(syncOn ? 'Sheets Sync ON' : 'Local only', syncOn ? 'ok' : 'local');
+  setSyncBadge(syncOn ? 'Sheets Sync ON' : 'On this phone', syncOn ? 'ok' : 'local');
   const syncBtn = document.getElementById('syncBtn');
   if(syncBtn) syncBtn.style.opacity = syncOn ? '1' : '0.45';
   renderAll();
@@ -1745,16 +1641,16 @@ function sparklineSVG(values, stroke, fill){
 }
 
 function openLogWeighInSheet(){
-  const latest = state.weighIns[state.weighIns.length - 1] || EMPTY_WEIGHIN;
-  openSheet('Body Metrics', 'Log New Weigh-In', `
+  const latest = (state.weighIns && state.weighIns.length) ? state.weighIns[state.weighIns.length - 1] : {};
+  openSheet('Body Metrics', 'Log Weigh-In', `
     <form id="wiForm">
       <div class="form-grid">
         <div class="field"><label>Date</label><input class="input" type="date" id="wiDate" value="${TODAY_KEY}" required></div>
-        <div class="field"><label>Weight (kg)</label><input class="input" type="number" step="0.1" id="wiWeight" value="${latest.weight}" required></div>
-        <div class="field"><label>Body Fat (%)</label><input class="input" type="number" step="0.1" id="wiBF" value="${latest.bodyFat}"></div>
-        <div class="field"><label>Visceral Fat</label><input class="input" type="number" step="0.5" id="wiVF" value="${latest.visceralFat}"></div>
-        <div class="field"><label>Muscle (%)</label><input class="input" type="number" step="0.1" id="wiMus" value="${latest.musclePct}"></div>
-        <div class="field"><label>Body Water (%)</label><input class="input" type="number" step="0.1" id="wiWat" value="${latest.waterPct}"></div>
+        <div class="field"><label>Weight (kg)</label><input class="input" type="number" inputmode="decimal" step="0.1" id="wiWeight" value="${latest.weight || ''}" placeholder="e.g. 72.5" required></div>
+        <div class="field"><label>Body Fat (%) optional</label><input class="input" type="number" inputmode="decimal" step="0.1" id="wiBF" value="${latest.bodyFat || ''}" placeholder="Optional"></div>
+        <div class="field"><label>Visceral Fat optional</label><input class="input" type="number" inputmode="decimal" step="0.5" id="wiVF" value="${latest.visceralFat || ''}" placeholder="Optional"></div>
+        <div class="field"><label>Muscle (%) optional</label><input class="input" type="number" inputmode="decimal" step="0.1" id="wiMus" value="${latest.musclePct || ''}" placeholder="Optional"></div>
+        <div class="field"><label>Body Water (%) optional</label><input class="input" type="number" inputmode="decimal" step="0.1" id="wiWat" value="${latest.waterPct || ''}" placeholder="Optional"></div>
       </div>
       <div class="field" style="margin:6px 0 12px"><label>Note (optional)</label><input class="input" id="wiNote" placeholder="e.g., Morning fasted"></div>
       <button type="submit" class="btn-primary full">Save Weigh-In</button>
@@ -1762,22 +1658,25 @@ function openLogWeighInSheet(){
   `);
   document.getElementById('wiForm').addEventListener('submit', e => {
     e.preventDefault();
-    const w = Number(document.getElementById('wiWeight').value)||latest.weight;
-    const bf = Number(document.getElementById('wiBF').value)||latest.bodyFat;
-    const vf = Number(document.getElementById('wiVF').value)||latest.visceralFat;
-    const mp = Number(document.getElementById('wiMus').value)||latest.musclePct;
-    const wp = Number(document.getElementById('wiWat').value)||latest.waterPct;
-    const hM = Math.max(1.2, (Number(state.profile.heightCm)||180)/100);
-    const fatMass = +(w * bf / 100).toFixed(2);
-    const ffm = +(w - fatMass).toFixed(2);
-    const entry = Object.assign({}, latest, {
+    const w = Number(document.getElementById('wiWeight').value)||0;
+    if(w <= 0){ showToast('Enter a valid weight'); return; }
+    const bf = Number(document.getElementById('wiBF').value)||0;
+    const vf = Number(document.getElementById('wiVF').value)||0;
+    const mp = Number(document.getElementById('wiMus').value)||0;
+    const wp = Number(document.getElementById('wiWat').value)||0;
+    const hM = Math.max(1.2, (Number(state.profile.heightCm)||172)/100);
+    const fatMass = bf > 0 ? +(w * bf / 100).toFixed(2) : 0;
+    const ffm = bf > 0 ? +(w - fatMass).toFixed(2) : 0;
+    const entry = Object.assign({
+      subqFat: 0, skelPct: 0, skelMass: 0, bonePct: 0, boneMass: 0, proteinPct: 0, proteinMass: 0, metAge: state.profile.age || 0, bmr: 0
+    }, latest, {
       date: document.getElementById('wiDate').value || TODAY_KEY,
       label: document.getElementById('wiNote').value.trim() || 'Manual log',
       weight: w,
       bmi: +(w / (hM*hM)).toFixed(1),
       bodyFat: bf, fatMass, ffm,
-      visceralFat: vf, musclePct: mp, muscleMass: +(w * mp / 100).toFixed(2),
-      waterPct: wp, waterMass: +(w * wp / 100).toFixed(2)
+      visceralFat: vf, musclePct: mp, muscleMass: mp > 0 ? +(w * mp / 100).toFixed(2) : 0,
+      waterPct: wp, waterMass: wp > 0 ? +(w * wp / 100).toFixed(2) : 0
     });
     if(state.actionLock) return;
     state.actionLock = true;
@@ -1802,9 +1701,13 @@ function renderToday(){
   const sugarColor = t.sug > g.sug ? '#FCA5A5' : t.sug >= g.sug * 0.8 ? '#FCD34D' : '#86EFAC';
   const sugarCls = t.sug > g.sug ? 'over' : t.sug >= g.sug * 0.8 ? 'warn' : '';
   const calCls = t.cal > g.cal ? 'over' : t.cal >= g.cal * 0.9 ? 'warn' : '';
-  const latest = state.weighIns[state.weighIns.length - 1] || EMPTY_WEIGHIN;
-  const prev = state.weighIns[0] || latest;
-  const deltaW = (latest.weight - prev.weight).toFixed(1);
+  const hasWi = Array.isArray(state.weighIns) && state.weighIns.length > 0;
+  const latest = hasWi ? state.weighIns[state.weighIns.length - 1] : null;
+  const prev = hasWi ? state.weighIns[0] : null;
+  const deltaW = hasWi ? (latest.weight - prev.weight).toFixed(1) : '0.0';
+  const histDays = Array.isArray(RECENT_DAYS_HISTORY) ? RECENT_DAYS_HISTORY : [];
+  const totalDaysCount = histDays.length + (state.meals.length ? 1 : 0);
+  const avgCalDisplay = totalDaysCount > 0 ? Math.round((histDays.reduce((a,d)=>a+d.cal,0)+t.cal)/totalDaysCount) : 0;
   const slot = getSuggestedSlot();
   const bestNext = RECIPES.slice().sort((a,b) => scoreRecipeForNow(b, slot) - scoreRecipeForNow(a, slot))[0];
   const h = new Date().getHours();
@@ -1814,8 +1717,8 @@ function renderToday(){
     <div class="hero">
       <div class="hero-top">
         <div>
-          <div class="hero-greet">${greet}, ${esc(state.profile.name)}</div>
-          <div class="hero-sub">${state.meals.length} logged today · Soft sugar cap ${g.sug}g</div>
+          <div class="hero-greet">${greet}${state.profile.name ? ', ' + esc(state.profile.name) : ''}</div>
+          <div class="hero-sub">${state.meals.length ? state.meals.length + ' logged today' : 'Log your first meal'} · Sugar cap ${g.sug}g</div>
         </div>
         <span class="hero-badge">${esc(slot.split(' ')[0])}</span>
       </div>
@@ -1848,18 +1751,23 @@ function renderToday(){
     <div class="spark-grid">
       <div class="spark-card" data-jump="body" style="cursor:pointer">
         <div class="eyebrow">Weight Trend (kg)</div>
-        <div class="spark-val">${latest.weight.toFixed(1)} kg</div>
-        <div class="spark-delta" style="color:${Number(deltaW)<=0?'var(--sage)':'var(--terra)'}">${Number(deltaW)<=0?'':'+'}${deltaW} kg since Dec 22</div>
-        ${sparklineSVG(state.weighIns.map(w => w.weight), '#4E8C69', '#4E8C69')}
+        ${hasWi ? `
+          <div class="spark-val">${latest.weight.toFixed(1)} kg</div>
+          <div class="spark-delta" style="color:${Number(deltaW)<=0?'var(--sage)':'var(--terra)'}">${state.weighIns.length > 1 ? `${Number(deltaW)<=0?'':'+'}${deltaW} kg since ${esc(prev.date)}` : `Logged ${esc(latest.date)}`}</div>
+          ${sparklineSVG(state.weighIns.map(w => w.weight), '#4E8C69', '#4E8C69')}
+        ` : `
+          <div class="spark-val" style="font-size:15px;color:var(--ink-3);margin-top:6px">No weigh-in yet</div>
+          <div class="spark-delta" style="color:var(--sage);margin-top:4px">Add your first weigh-in</div>
+        `}
       </div>
       <div class="spark-card" data-jump="log" style="cursor:pointer">
-        <div class="eyebrow">4-Day Calories</div>
-        <div class="spark-val">${Math.round((RECENT_DAYS_HISTORY.reduce((a,d)=>a+d.cal,0)+t.cal)/4).toLocaleString()}</div>
-        <div class="spark-delta" style="color:var(--ink-3)">avg kcal · Target ${g.cal.toLocaleString()}</div>
+        <div class="eyebrow">${histDays.length ? 'Recent Calories' : 'Today’s Calories'}</div>
+        <div class="spark-val">${avgCalDisplay.toLocaleString()} kcal</div>
+        <div class="spark-delta" style="color:var(--ink-3)">${totalDaysCount > 0 ? `Goal ${g.cal.toLocaleString()} kcal` : 'Log your first meal'}</div>
         <div class="week-bars" style="height:42px;margin-top:6px">
-          ${RECENT_DAYS_HISTORY.concat([{label:'Today',cal:t.cal}]).map(d => {
-            const hPct = Math.min(100, Math.max(10, Math.round((d.cal/3600)*100)));
-            const col = d.cal > g.cal*1.08 ? '#C26D4F' : d.label==='Today' ? '#1F3D2E' : '#4E8C69';
+          ${histDays.concat([{label:'Today',cal:t.cal}]).map(d => {
+            const hPct = d.cal > 0 ? Math.min(100, Math.max(10, Math.round((d.cal/Math.max(g.cal*1.2, 2200))*100))) : 6;
+            const col = d.cal === 0 ? 'var(--line)' : d.cal > g.cal*1.08 ? '#C26D4F' : d.label==='Today' ? '#1F3D2E' : '#4E8C69';
             return `<div class="wb-col"><div class="wb-bar" style="height:${hPct}%;background:${col}"></div><span class="wb-lbl">${d.label}</span></div>`;
           }).join('')}
         </div>
@@ -1869,13 +1777,18 @@ function renderToday(){
     <div class="stat-pair">
       <button class="stat-card" data-jump="body">
         <span class="eyebrow">Body Fat · Muscle</span>
-        <span class="stat-val">${latest.bodyFat.toFixed(1)}% · ${latest.musclePct.toFixed(1)}%</span>
-        <span class="stat-sub">Visceral ${latest.visceralFat} · 23 Renpho metrics</span>
+        ${hasWi && (latest.bodyFat > 0 || latest.musclePct > 0) ? `
+          <span class="stat-val">${latest.bodyFat ? latest.bodyFat.toFixed(1)+'%' : '—'} · ${latest.musclePct ? latest.musclePct.toFixed(1)+'%' : '—'}</span>
+          <span class="stat-sub">${latest.visceralFat ? 'Visceral ' + latest.visceralFat + ' · ' : ''}Tap to view body progress</span>
+        ` : `
+          <span class="stat-val" style="color:var(--ink-3);font-size:14px">No weigh-in yet</span>
+          <span class="stat-sub">Add your first weigh-in</span>
+        `}
       </button>
       <button class="stat-card" data-jump="train">
-        <span class="eyebrow">Suggested Session</span>
+        <span class="eyebrow">Today’s Workout</span>
         <span class="stat-val" style="color:var(--forest)">${esc(state.trainSplit)} Day</span>
-        <span class="stat-sub">Last: Push (Dec 27) · lbs</span>
+        <span class="stat-sub">${state.profile.workoutPlan && state.profile.workoutPlan.splitName ? esc(state.profile.workoutPlan.splitName) : 'Tap to start training'}</span>
       </button>
     </div>
 
@@ -1885,7 +1798,7 @@ function renderToday(){
           <span class="eyebrow" style="color:var(--terra)">Based on your history · ${esc(slot)}</span>
           <div style="font-weight:800;font-size:13px;color:var(--ink)">What to Eat Next</div>
         </div>
-        <button class="btn-soft btn-sm" data-jump="recipes">Browse 124</button>
+        <button class="btn-soft btn-sm" data-jump="recipes">Browse Ideas</button>
       </div>
       <div class="next-card" style="margin:0;box-shadow:none;border:none;padding:0">
         <div class="next-thumb">${recipeArtSVG(bestNext)}</div>
@@ -2767,8 +2680,46 @@ function renderLog(){
 // 10. RENDER: BODY TAB (All 23 Renpho Metrics w/ Circular Rings)
 // ============================================================
 function renderBody(){
-  const fallbackWi = { date:TODAY_KEY, label:'Baseline', weight:70, bmi:24.2, bodyFat:22, fatMass:15.4, subqFat:19, visceralFat:7, musclePct:73, muscleMass:51.1, skelPct:47, skelMass:32.9, bonePct:4.1, boneMass:2.9, ffm:54.6, waterPct:56, waterMass:39.2, proteinPct:17, proteinMass:11.9, metAge:30, bmr:1620 };
-  const latest = (state.weighIns && state.weighIns[state.weighIns.length - 1]) || fallbackWi;
+  if(!Array.isArray(state.weighIns) || state.weighIns.length === 0){
+    const isMaleE = state.profile.sex !== 'female';
+    document.getElementById('bodyContent').innerHTML = `
+      <div class="card">
+        <div class="card-h">
+          <div>
+            <div class="card-title">Body Progress</div>
+            <div class="muted">Track your weight and body trends over time</div>
+          </div>
+          <button class="btn-primary btn-sm" id="bodyLogWeightBtn">+ Weigh-In</button>
+        </div>
+        <div class="empty-state-box" style="margin-top:8px">
+          <div style="font-size:15px;font-weight:700;color:var(--ink);margin-bottom:4px">No weigh-in yet</div>
+          <div style="margin-bottom:12px">Add your first weigh-in whenever you're ready. Even just your weight gets you started.</div>
+          <button class="btn-primary btn-sm" id="bodyLogWeightBtn2">Add Your First Weigh-In</button>
+        </div>
+        <div class="body-controls" style="margin-top:14px">
+          <div class="seg">
+            <button id="sexMale" class="${isMaleE?'active':''}">Male</button>
+            <button id="sexFemale" class="${!isMaleE?'active':''}">Female</button>
+          </div>
+          <input class="input" id="heightInput" type="number" inputmode="decimal" min="130" max="220" value="${state.profile.heightCm || ''}" placeholder="Height cm" aria-label="Height cm">
+          <input class="input" id="ageInput" type="number" inputmode="numeric" min="14" max="99" value="${state.profile.age || ''}" placeholder="Age" aria-label="Age">
+        </div>
+      </div>`;
+    const b1 = document.getElementById('bodyLogWeightBtn');
+    const b2 = document.getElementById('bodyLogWeightBtn2');
+    if(b1) b1.addEventListener('click', openLogWeighInSheet);
+    if(b2) b2.addEventListener('click', openLogWeighInSheet);
+    const sm = document.getElementById('sexMale');
+    const sf = document.getElementById('sexFemale');
+    const hi = document.getElementById('heightInput');
+    const ai = document.getElementById('ageInput');
+    if(sm) sm.addEventListener('click', () => { state.profile.sex='male'; saveProfile(); renderBody(); });
+    if(sf) sf.addEventListener('click', () => { state.profile.sex='female'; saveProfile(); renderBody(); });
+    if(hi) hi.addEventListener('change', e => { state.profile.heightCm = Math.max(130, Number(e.target.value)||172); saveProfile(); renderBody(); });
+    if(ai) ai.addEventListener('change', e => { state.profile.age = Math.max(14, Number(e.target.value)||30); saveProfile(); renderBody(); });
+    return;
+  }
+  const latest = state.weighIns[state.weighIns.length - 1];
   const base = (state.weighIns && state.weighIns[0]) || latest;
   const safeW = Math.max(1, Number(latest.weight) || 70);
   const hM = Math.max(1.2, (Number(state.profile.heightCm)||180) / 100);
@@ -3064,6 +3015,7 @@ async function saveWorkoutToSheet(){
 // ============================================================
 // 12. BOTTOM SHEETS: RECIPE DETAIL & PROFILE / SHARE SETTINGS
 // ============================================================
+let sheetOpenedFromWelcome = false;
 function openSheet(eyebrow, title, bodyHTML){
   document.getElementById('sheetEyebrow').textContent = eyebrow;
   document.getElementById('sheetTitle').textContent = title;
@@ -3072,6 +3024,14 @@ function openSheet(eyebrow, title, bodyHTML){
 }
 function closeSheet(){
   document.getElementById('sheetBackdrop').classList.remove('open');
+  if(!hasCompletedOnboarding() || sheetOpenedFromWelcome){
+    sheetOpenedFromWelcome = false;
+    const ov = document.getElementById('welcomeOverlay');
+    const stage = document.getElementById('appStage');
+    if(stage) stage.style.display = 'none';
+    if(ov){ ov.style.display = 'flex'; ov.classList.add('open'); }
+    document.body.style.overflow = 'hidden';
+  }
 }
 
 function openRecipeSheet(id){
@@ -3149,7 +3109,7 @@ function applyImportedConfigObject(data){
     });
     rawLsSet(pKey + 'mf_profile', mergedProf);
     if(!rawLsGet(pKey + 'mf_logs_' + TODAY_KEY, null)) rawLsSet(pKey + 'mf_logs_' + TODAY_KEY, []);
-    if(!rawLsGet(pKey + 'mf_weighins', null)) rawLsSet(pKey + 'mf_weighins', [Object.assign({}, EMPTY_WEIGHIN)]);
+    if(!rawLsGet(pKey + 'mf_weighins', null)) rawLsSet(pKey + 'mf_weighins', []);
     reloadProfileState(targetId);
     closeWelcomeIfOpen();
     closeSheet();
@@ -3172,25 +3132,25 @@ function applyImportedConfigObject(data){
 
 function openProfileSwitcherSheet(){
   const meta = getProfilesMeta();
-  openSheet('Local Profiles · Private', 'Switch or Create Profile', `
-    <div class="muted" style="font-size:11.5px;margin-bottom:10px;line-height:1.4">
-      All data stays 100% on your device in isolated storage. Google Sheets Sync is completely optional and only runs for a profile that enables it in Settings.
+  openSheet('Your Profiles', meta.length ? 'Switch or Restore Profile' : 'Restore a Profile', `
+    <div class="muted" style="font-size:12.5px;margin-bottom:12px;line-height:1.45">
+      ${meta.length ? 'Choose a profile on this device, start a new one, or restore from a saved backup file.' : 'No profile saved on this phone yet. Restore from a saved backup file or start fresh.'}
     </div>
     <div id="profileList">
-      ${meta.length ? meta.map(p => `
+      ${meta.map(p => `
         <div class="profile-list-item ${p.id === state.activeProfileId ? 'active' : ''}">
           <div style="min-width:0">
             <div style="font-weight:700;font-size:13.5px">${esc(p.name)}</div>
-            <div class="muted" style="font-size:11px">${p.country==='UAE'?'Dubai / UAE':'Canada'} · Isolated local storage</div>
+            <div class="muted" style="font-size:11px">${p.country==='UAE'?'UAE (Dubai)':'Canada'}</div>
           </div>
-          <button class="${p.id === state.activeProfileId ? 'btn-soft' : 'btn-primary'} btn-sm" data-switch-prof="${esc(p.id)}">${p.id === state.activeProfileId ? 'Active' : 'Switch'}</button>
+          <button class="${p.id === state.activeProfileId ? 'btn-soft' : 'btn-primary'} btn-sm" data-switch-prof="${esc(p.id)}">${p.id === state.activeProfileId ? 'Active' : 'Open'}</button>
         </div>
-      `).join('') : '<div class="muted" style="padding:10px 0">No profiles yet — create one below or import your private sync config.</div>'}
+      `).join('')}
     </div>
-    <button class="btn-terra full" id="openCreateProfileBtn" style="margin-top:8px">+ Create Profile</button>
-    <label class="btn-soft full" style="text-align:center;cursor:pointer;display:flex;align-items:center;justify-content:center;margin-top:8px">
-      Import Private Sync Config (JSON) <input type="file" id="psImportConfigFile" accept="application/json" style="display:none">
+    <label class="btn-soft full" style="text-align:center;cursor:pointer;display:flex;align-items:center;justify-content:center;margin-top:10px">
+      Restore from Backup File <input type="file" id="psImportConfigFile" accept="application/json" style="display:none">
     </label>
+    <button class="btn-primary full" id="openCreateProfileBtn" style="margin-top:8px">Start a New Profile</button>
   `);
   document.querySelectorAll('[data-switch-prof]').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -3199,17 +3159,29 @@ function openProfileSwitcherSheet(){
         reloadProfileState(id);
         showToast('Switched to ' + state.profile.name);
       }
+      sheetOpenedFromWelcome = false;
+      closeWelcomeIfOpen();
       closeSheet();
     });
   });
-  document.getElementById('openCreateProfileBtn').addEventListener('click', openCreateProfileSheet);
+  document.getElementById('openCreateProfileBtn').addEventListener('click', () => {
+    if(!hasCompletedOnboarding()){
+      sheetOpenedFromWelcome = false;
+      document.getElementById('sheetBackdrop').classList.remove('open');
+      openWelcomeFlow(2);
+    } else {
+      openCreateProfileSheet();
+    }
+  });
   document.getElementById('psImportConfigFile').addEventListener('change', e => {
     const file = e.target.files && e.target.files[0];
     if(!file) return;
     const reader = new FileReader();
     reader.onload = () => {
-      try{ applyImportedConfigObject(JSON.parse(String(reader.result||'{}'))); }
-      catch(err){ showToast('Invalid JSON config file'); }
+      try{
+        sheetOpenedFromWelcome = false;
+        applyImportedConfigObject(JSON.parse(String(reader.result||'{}')));
+      }catch(err){ showToast('Could not read that backup file'); }
     };
     reader.readAsText(file);
   });
@@ -3222,7 +3194,7 @@ function openCreateProfileSheet(){
   let selectedStorage = 'device';
   openSheet('Welcome to Paakshala', 'Create Your Profile', `
     <div class="muted" style="font-size:11.5px;margin-bottom:10px;line-height:1.4">
-      Set up your personal daily plan using the Mifflin-St Jeor formula. Every number in your plan is editable below before you start.
+      Set up your personal daily plan using the formula. Every number in your plan is editable below before you start.
     </div>
     <form id="newProfForm">
       <div class="form-grid">
@@ -3298,8 +3270,8 @@ function openCreateProfileSheet(){
       </div>
 
       <div class="eyebrow" style="margin:10px 0 4px">Where Should Your Data Be Saved?</div>
-      ${renderStorageOptionRadios('np', 'device')}
-      <div id="npStorageNote" class="muted" style="font-size:10.5px;margin-bottom:10px;line-height:1.35">You can configure cloud login or family backup anytime in Settings.</div>
+      
+      <div id="npStorageNote" class="muted" style="font-size:10.5px;margin-bottom:10px;line-height:1.35">Your data stays privately on your phone — save a backup copy anytime in Settings.</div>
 
       <button type="submit" class="btn-primary full">Save & Start Tracking</button>
       <label class="btn-soft full" style="text-align:center;cursor:pointer;display:flex;align-items:center;justify-content:center;margin-top:8px">
@@ -3348,21 +3320,10 @@ function openCreateProfileSheet(){
   });
   document.getElementById('npResetPlanBtn').addEventListener('click', () => {
     updatePreview(true);
-    showToast('Reset to Mifflin-St Jeor recommended targets');
+    showToast('Reset to recommended targets');
   });
 
-  document.querySelectorAll('#npStorageOpts input[type="radio"]').forEach(r => {
-    r.addEventListener('change', () => {
-      selectedStorage = r.value;
-      document.querySelectorAll('#npStorageOpts .storage-card').forEach(c => {
-        c.classList.toggle('active', c.querySelector('input').value === selectedStorage);
-      });
-      const note = document.getElementById('npStorageNote');
-      if(selectedStorage === 'device') note.textContent = '100% private on this device. Export/import JSON anytime in Settings.';
-      if(selectedStorage === 'supabase') note.textContent = 'Data stays safely on this device until you enter your Supabase URL/Key and sign in inside Settings.';
-      if(selectedStorage === 'family') note.textContent = 'Data stays safely on this device until you add your Family Backup /exec URL in Settings.';
-    });
-  });
+
 
   document.getElementById('npHcm').addEventListener('click', () => {
     heightUnit = 'cm';
@@ -3425,23 +3386,13 @@ function openCreateProfileSheet(){
     const pKey = 'paakshala_profile_' + id + '_';
     rawLsSet(pKey + 'mf_profile', {
       name, country,
-      storageMode: selectedStorage,
+      storageMode: selectedStorage === 'family' ? 'family' : 'device',
       sheetsConfig: { enabled: false, rollupSheetId: '', workoutSheetId: '', appsScriptUrl: '', extraSheets: {} },
-      supabaseConfig: { url: '', anonKey: '', userEmail: '', accessToken: '', userId: '', lastSync: '' },
-      familyBackupConfig: { url: '', passcode: '', backupName: name, lastSync: '' },
       targets: chosenTargets,
       tastes: country === 'UAE' ? ['labneh','chicken','halloumi','chickpeas','lentils','salad'] : ['chicken','yogurt','eggs','lentils','spinach','salad'],
-      sex: vals.sex, heightCm: vals.heightCm, age: vals.age, activity: vals.activity, goal: vals.goal
+      sex: vals.sex, heightCm: vals.heightCm, weightKg: vals.weightKg, age: vals.age, activity: vals.activity, goal: vals.goal
     });
-    const hM = Math.max(1.2, vals.heightCm / 100);
-    rawLsSet(pKey + 'mf_weighins', [{
-      date: TODAY_KEY, label: 'Starting baseline', weight: vals.weightKg, bmi: +(vals.weightKg/(hM*hM)).toFixed(1),
-      bodyFat: vals.sex === 'female' ? 28 : 22, fatMass: +(vals.weightKg*0.22).toFixed(1),
-      subqFat: 19, visceralFat: 7, musclePct: 73, muscleMass: +(vals.weightKg*0.73).toFixed(1),
-      skelPct: 47, skelMass: +(vals.weightKg*0.47).toFixed(1), bonePct: 4.1, boneMass: 2.9,
-      ffm: +(vals.weightKg*0.78).toFixed(1), waterPct: 56, waterMass: +(vals.weightKg*0.56).toFixed(1),
-      proteinPct: 17, proteinMass: +(vals.weightKg*0.17).toFixed(1), metAge: vals.age, bmr: calc.bmr
-    }]);
+    rawLsSet(pKey + 'mf_weighins', []);
     rawLsSet(pKey + 'mf_logs_' + TODAY_KEY, []);
     reloadProfileState(id);
     closeSheet();
@@ -3452,33 +3403,29 @@ function openCreateProfileSheet(){
 function openProfileSheet(){
   const p = state.profile, t = p.targets;
   const sc = getSheetsConfig();
-  const sb = getSupabaseCfg();
-  const fc = getFamilyCfg();
-  const mode = p.storageMode || 'device';
   const s = state.syncStatus;
-  const sbConfigured = Boolean(sb.url && sb.anonKey);
-  const sbSignedIn = Boolean(sbConfigured && sb.accessToken && sb.userEmail);
 
-  openSheet('Settings & Cloud Backup', p.name + ' · Preferences', `
+  openSheet('Settings', (p.name || 'Your Profile') + ' · Preferences', `
     <div style="display:flex;gap:8px;margin-bottom:12px">
       <button class="btn-soft full" id="pfSwitchBtn">Switch / Add Profile</button>
       <button class="btn-soft" id="pfReplayWelcomeBtn" style="flex-shrink:0">Welcome Tour</button>
     </div>
     <div class="pwa-box" style="margin-bottom:14px">
-      <b>Install on iPhone Home Screen:</b> Open this page in <b>Safari</b> → tap <b>Share</b> → <b>Add to Home Screen</b> for a full-screen native app feel.
+      <b>Save to Home Screen:</b> In <b>Safari</b>, tap <b>Share</b> → <b>Add to Home Screen</b> for a clean full-screen feel.
     </div>
 
     <form id="profileForm">
       <div class="form-grid">
-        <div class="field"><label>Your Name</label><input class="input" id="pfName" value="${esc(p.name)}"></div>
-        <div class="field"><label>Country Catalog</label>
+        <div class="field"><label>First Name</label><input class="input" id="pfName" value="${esc(p.name)}"></div>
+        <div class="field"><label>Country</label>
           <select class="input" id="pfCountry">
             <option value="CA" ${p.country==='CA'?'selected':''}>Canada</option>
             <option value="UAE" ${p.country==='UAE'?'selected':''}>UAE (Dubai)</option>
           </select>
         </div>
       </div>
-      <div class="eyebrow" style="margin:10px 0 6px">Daily Targets (Editable Anytime)</div>
+
+      <div class="eyebrow" style="margin:12px 0 6px">Daily Goals</div>
       <div class="form-grid">
         <div class="field"><label>Calories (kcal)</label><input class="input" type="number" inputmode="numeric" id="pfCal" value="${t.cal}"></div>
         <div class="field"><label>Protein (g)</label><input class="input" type="number" inputmode="numeric" id="pfPro" value="${t.pro}"></div>
@@ -3487,217 +3434,64 @@ function openProfileSheet(){
         <div class="field"><label>Fiber (g)</label><input class="input" type="number" inputmode="numeric" id="pfFib" value="${t.fib}"></div>
         <div class="field"><label>Sugar Cap (g)</label><input class="input" type="number" inputmode="numeric" id="pfSug" value="${t.sug}"></div>
       </div>
-      <div class="field" style="margin:8px 0 12px">
-        <label>Taste Tags (comma-separated for Recipe Match)</label>
+
+      <div class="field" style="margin:10px 0 12px">
+        <label>Favorite Foods (helps suggest meals)</label>
         <input class="input" id="pfTastes" value="${esc((p.tastes||[]).join(', '))}">
       </div>
 
-      <div class="divider"></div>
-      <div class="eyebrow" style="margin-bottom:4px">Cloud Backup / Storage Mode</div>
-      ${renderStorageOptionRadios('pf', mode)}
-
-      <!-- Panel: Supabase -->
-      <div id="pfSupabasePanel" class="storage-panel" style="display:${mode==='supabase'?'block':'none'}">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px">
-          <b style="font-size:12px">Private Cloud Login (Supabase)</b>
-          <span class="status-chip ${sbSignedIn?'ok':sbConfigured?'warn':''}">${sbSignedIn?'Signed in':sbConfigured?'Ready to sign in':'Not configured yet'}</span>
-        </div>
-        ${!sbConfigured ? `<div class="muted" style="font-size:10.5px;margin-bottom:8px;line-height:1.35">Not configured yet — data stays safely on this device until connected.</div>` : ''}
-        <div class="field" style="margin-bottom:6px">
-          <label>Supabase Project URL</label>
-          <input class="input" id="pfSbUrl" placeholder="https://your-project.supabase.co" value="${esc(sb.url)}" style="font-size:11px">
-        </div>
-        <div class="field" style="margin-bottom:8px">
-          <label>Supabase Public Anon Key</label>
-          <input class="input" id="pfSbKey" placeholder="eyJhbGciOi..." value="${esc(sb.anonKey)}" style="font-size:11px">
-        </div>
-        ${sbSignedIn ? `
-          <div style="font-size:11.5px;margin-bottom:8px">Signed in as <b>${esc(sb.userEmail)}</b>${sb.lastSync?` · Last sync ${esc(sb.lastSync)}`:''}</div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap">
-            <button type="button" class="btn-primary btn-sm" id="sbSyncNowBtn">Sync Now</button>
-            <button type="button" class="btn-soft btn-sm" id="sbRestoreBtn">Restore</button>
-            <button type="button" class="btn-soft btn-sm" id="sbSignOutBtn" style="color:#B91C1C">Sign Out</button>
-          </div>
-        ` : `
-          <div class="form-grid" style="margin-bottom:6px">
-            <div class="field"><label>Email</label><input class="input" type="email" id="sbEmail" placeholder="you@example.com" value="${esc(sb.userEmail)}"></div>
-            <div class="field"><label>Password</label><input class="input" type="password" id="sbPass" placeholder="••••••••"></div>
-          </div>
-          <div style="display:flex;gap:6px">
-            <button type="button" class="btn-primary btn-sm" id="sbSignInBtn">Sign In</button>
-            <button type="button" class="btn-soft btn-sm" id="sbSignUpBtn">Sign Up</button>
-          </div>
-        `}
-        <details style="margin-top:8px">
-          <summary style="font-size:10.5px;font-weight:700;color:var(--forest);cursor:pointer">1-Minute Setup SQL (paakshala_backups table)</summary>
-          <div class="sql-box">${esc(SUPABASE_SQL_SNIPPET)}</div>
-          <button type="button" class="btn-soft btn-sm" id="copySbSqlBtn" style="margin-top:6px">Copy SQL</button>
-        </details>
-      </div>
-
-      <!-- Panel: Family Drive Backup -->
-      <div id="pfFamilyPanel" class="storage-panel" style="display:${mode==='family'?'block':'none'}">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px">
-          <b style="font-size:12px">Family Backup (Separate Drive Folder)</b>
-          <span class="status-chip ${fc.url?'ok':'warn'}">${fc.url?'Configured':'Needs URL'}</span>
-        </div>
-        <div class="muted" style="font-size:10.5px;margin-bottom:8px;line-height:1.35">Backs up only to a separate family Drive folder — never touches the owner’s personal Google Sheets.</div>
-        <div class="field" style="margin-bottom:6px">
-          <label>Family Backup /exec URL</label>
-          <input class="input" id="pfFamUrl" placeholder="https://script.google.com/macros/s/.../exec" value="${esc(fc.url)}" style="font-size:11px">
-        </div>
-        <div class="form-grid" style="margin-bottom:8px">
-          <div class="field"><label>Profile Backup Name</label><input class="input" id="pfFamName" value="${esc(fc.backupName || p.name)}"></div>
-          <div class="field"><label>Family Passcode (Optional)</label><input class="input" type="password" id="pfFamPass" value="${esc(fc.passcode)}"></div>
-        </div>
-        <div style="display:flex;gap:6px">
-          <button type="button" class="btn-primary btn-sm" id="famBackupNowBtn">Backup Now</button>
-          <button type="button" class="btn-soft btn-sm" id="famRestoreBtn">Restore from Drive</button>
-        </div>
-        ${fc.lastSync ? `<div class="muted" style="font-size:10px;margin-top:6px">Last backup: ${esc(fc.lastSync)}</div>` : ''}
-      </div>
+      <button type="submit" class="btn-primary full" style="margin-top:4px">Save Preferences</button>
 
       <div class="divider"></div>
-      <div class="eyebrow" style="margin-bottom:6px">Owner Google Sheets Sync (Optional · Separate)</div>
-      <label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;margin-bottom:8px;cursor:pointer">
-        <input type="checkbox" id="pfSyncEnabled" ${sc.enabled?'checked':''}> Enable Google Sheets Sync for this profile
-      </label>
-      <div class="field" style="margin-bottom:8px">
-        <label>Master Rollup Spreadsheet ID</label>
-        <input class="input" id="pfRollupId" placeholder="Paste Google Sheet ID" value="${esc(sc.rollupSheetId)}" style="font-size:11px">
+      <div class="eyebrow" style="margin-bottom:6px">Your Data & Backups</div>
+      <div class="muted" style="font-size:11.5px;margin-bottom:10px;line-height:1.45">Your data stays privately on your phone. Save a backup copy anytime so your history is always safe.</div>
+      <div style="display:flex;gap:8px;margin-bottom:8px">
+        <button type="button" class="btn-soft full" id="pfExportBtn">Save Backup</button>
+        <label class="btn-soft full" style="text-align:center;cursor:pointer;display:flex;align-items:center;justify-content:center">
+          Restore from Backup <input type="file" id="pfImportFile" accept="application/json" style="display:none">
+        </label>
       </div>
-      <div class="field" style="margin-bottom:8px">
-        <label>Workout & Body Progress Spreadsheet ID</label>
-        <input class="input" id="pfWorkoutId" placeholder="Paste Google Sheet ID" value="${esc(sc.workoutSheetId)}" style="font-size:11px">
+      <div style="display:flex;gap:8px;margin-bottom:8px">
+        <button type="button" class="btn-soft full" id="pfCsvExportBtn">Download Report (CSV)</button>
       </div>
-      <div class="field" style="margin-bottom:12px">
-        <label>Apps Script Web App /exec URL</label>
-        <input class="input" id="pfAppsUrl" placeholder="https://script.google.com/macros/s/.../exec" value="${esc(sc.appsScriptUrl)}" style="font-size:11px">
-      </div>
-      <button type="submit" class="btn-primary full">Save Targets & Settings</button>
+      <button type="button" class="btn-soft full" id="pfResetDayBtn" style="color:#B91C1C;margin-top:4px">Clear Today’s Log</button>
+
+      <details class="adv-details" id="pfAdvancedDetails">
+        <summary>Advanced</summary>
+        <div class="adv-body">
+          <div class="eyebrow" style="margin-bottom:6px">Google Sheets Sync</div>
+          <label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;margin-bottom:8px;cursor:pointer">
+            <input type="checkbox" id="pfSyncEnabled" ${sc.enabled?'checked':''}> Enable Google Sheets Sync for this profile
+          </label>
+          <div class="field" style="margin-bottom:8px">
+            <label>Master Rollup Spreadsheet ID</label>
+            <input class="input" id="pfRollupId" placeholder="Paste Google Sheet ID" value="${esc(sc.rollupSheetId)}" style="font-size:11px">
+          </div>
+          <div class="field" style="margin-bottom:8px">
+            <label>Workout & Body Progress Spreadsheet ID</label>
+            <input class="input" id="pfWorkoutId" placeholder="Paste Google Sheet ID" value="${esc(sc.workoutSheetId)}" style="font-size:11px">
+          </div>
+          <div class="field" style="margin-bottom:10px">
+            <label>Apps Script Web App /exec URL</label>
+            <input class="input" id="pfAppsUrl" placeholder="https://script.google.com/macros/s/.../exec" value="${esc(sc.appsScriptUrl)}" style="font-size:11px">
+          </div>
+          <div class="diag-row"><span>Sheets Sync</span><b style="color:var(--forest)">${sc.enabled ? 'Enabled for this profile' : 'Off'}</b></div>
+          <div class="diag-row"><span>Last Read Sync</span><span>${s.lastSync ? esc(s.lastSync) : 'Not synced yet'}</span></div>
+          ${sc.enabled ? `<button type="button" class="btn-soft full" id="pfSyncNowBtn" style="margin-top:8px">Run Live Sheet Sync</button>` : ''}
+        </div>
+      </details>
     </form>
-
-    <div class="divider"></div>
-    <div class="eyebrow" style="margin-bottom:6px">Private Config & Backup</div>
-    <div style="display:flex;gap:8px;margin-bottom:12px">
-      <button class="btn-soft full" id="pfExportBtn">Export Backup</button>
-      <label class="btn-soft full" style="text-align:center;cursor:pointer;display:flex;align-items:center;justify-content:center">
-        Import Private Sync Config <input type="file" id="pfImportFile" accept="application/json" style="display:none">
-      </label>
-    </div>
-    <div class="diag-row"><span>Storage Mode</span><b style="color:var(--forest)">${mode==='supabase'?'Supabase Cloud':mode==='family'?'Family Drive Backup':'This Device Only'}</b></div>
-    <div class="diag-row"><span>Sheets Sync</span><b style="color:var(--forest)">${sc.enabled ? 'Enabled for this profile' : 'Off (separate)'}</b></div>
-    <div class="diag-row"><span>Last Read Sync</span><span>${s.lastSync ? esc(s.lastSync) : 'Not synced yet'}</span></div>
-    <div style="display:flex;gap:8px;margin-top:12px">
-      ${sc.enabled ? `<button class="btn-soft full" id="pfSyncNowBtn">Run Live Sheet Sync</button>` : ''}
-      <button class="btn-soft ${sc.enabled?'':'full'}" id="pfResetDayBtn" style="color:#B91C1C">Clear Today’s Log</button>
-    </div>
   `);
 
   document.getElementById('pfSwitchBtn').addEventListener('click', openProfileSwitcherSheet);
   const rwBtn = document.getElementById('pfReplayWelcomeBtn');
   if(rwBtn) rwBtn.addEventListener('click', () => { closeSheet(); openWelcomeFlow(1); });
 
-  // Storage mode toggle panels
-  document.querySelectorAll('#pfStorageOpts input[type="radio"]').forEach(r => {
-    r.addEventListener('change', () => {
-      const m = r.value;
-      state.profile.storageMode = m;
-      document.querySelectorAll('#pfStorageOpts .storage-card').forEach(c => {
-        c.classList.toggle('active', c.querySelector('input').value === m);
-      });
-      document.getElementById('pfSupabasePanel').style.display = m === 'supabase' ? 'block' : 'none';
-      document.getElementById('pfFamilyPanel').style.display = m === 'family' ? 'block' : 'none';
-    });
-  });
-
-  // Supabase actions
-  const copySql = document.getElementById('copySbSqlBtn');
-  if(copySql) copySql.addEventListener('click', () => {
-    try{ navigator.clipboard.writeText(SUPABASE_SQL_SNIPPET); showToast('Copied SQL snippet'); }
-    catch(e){ showToast('Select & copy the SQL manually'); }
-  });
-  function persistSbFields(){
-    const u = document.getElementById('pfSbUrl');
-    const k = document.getElementById('pfSbKey');
-    state.profile.supabaseConfig = Object.assign({}, getSupabaseCfg(), {
-      url: u ? u.value.trim() : getSupabaseCfg().url,
-      anonKey: k ? k.value.trim() : getSupabaseCfg().anonKey
-    });
-    saveProfile();
-  }
-  const sbIn = document.getElementById('sbSignInBtn');
-  if(sbIn) sbIn.addEventListener('click', async () => {
-    persistSbFields();
-    const em = document.getElementById('sbEmail').value.trim();
-    const pw = document.getElementById('sbPass').value;
-    if(!em || !pw){ showToast('Enter email and password'); return; }
-    try{
-      const data = await supabaseAuthRequest('signin', em, pw);
-      state.profile.supabaseConfig = Object.assign({}, getSupabaseCfg(), {
-        userEmail: (data.user && data.user.email) || em,
-        userId: (data.user && data.user.id) || '',
-        accessToken: data.access_token || ''
-      });
-      saveProfile();
-      showToast('Signed in to Supabase!');
-      openProfileSheet();
-    }catch(err){ showToast(err.message || 'Sign in failed'); }
-  });
-  const sbUp = document.getElementById('sbSignUpBtn');
-  if(sbUp) sbUp.addEventListener('click', async () => {
-    persistSbFields();
-    const em = document.getElementById('sbEmail').value.trim();
-    const pw = document.getElementById('sbPass').value;
-    if(!em || !pw){ showToast('Enter email and password'); return; }
-    try{
-      const data = await supabaseAuthRequest('signup', em, pw);
-      if(data.access_token){
-        state.profile.supabaseConfig = Object.assign({}, getSupabaseCfg(), {
-          userEmail: (data.user && data.user.email) || em,
-          userId: (data.user && data.user.id) || '',
-          accessToken: data.access_token
-        });
-        saveProfile();
-        showToast('Account created & signed in!');
-        openProfileSheet();
-      } else {
-        showToast('Check your email to confirm sign-up');
-      }
-    }catch(err){ showToast(err.message || 'Sign up failed'); }
-  });
-  const sbSync = document.getElementById('sbSyncNowBtn');
-  if(sbSync) sbSync.addEventListener('click', () => { persistSbFields(); supabaseSyncUp(); });
-  const sbRes = document.getElementById('sbRestoreBtn');
-  if(sbRes) sbRes.addEventListener('click', () => { persistSbFields(); supabaseSyncDown(); });
-  const sbOut = document.getElementById('sbSignOutBtn');
-  if(sbOut) sbOut.addEventListener('click', () => {
-    state.profile.supabaseConfig = Object.assign({}, getSupabaseCfg(), { accessToken:'', userId:'' });
-    saveProfile();
-    showToast('Signed out');
-    openProfileSheet();
-  });
-
-  // Family Drive actions
-  function persistFamFields(){
-    state.profile.familyBackupConfig = Object.assign({}, getFamilyCfg(), {
-      url: (document.getElementById('pfFamUrl')||{}).value?.trim() || '',
-      backupName: (document.getElementById('pfFamName')||{}).value?.trim() || state.profile.name,
-      passcode: (document.getElementById('pfFamPass')||{}).value || ''
-    });
-    saveProfile();
-  }
-  const famBak = document.getElementById('famBackupNowBtn');
-  if(famBak) famBak.addEventListener('click', () => { persistFamFields(); familyDriveBackup(); });
-  const famRes = document.getElementById('famRestoreBtn');
-  if(famRes) famRes.addEventListener('click', () => { persistFamFields(); familyDriveRestore(); });
-
   document.getElementById('profileForm').addEventListener('submit', e => {
     e.preventDefault();
-    const chosenMode = (document.querySelector('#pfStorageOpts input[type="radio"]:checked') || {}).value || 'device';
     state.profile.name = document.getElementById('pfName').value.trim() || 'User';
     state.profile.country = document.getElementById('pfCountry').value;
-    state.profile.storageMode = chosenMode;
+    state.profile.storageMode = 'device';
     state.profile.targets = {
       cal: Math.max(800, Number(document.getElementById('pfCal').value)||2000),
       pro: Math.max(20, Number(document.getElementById('pfPro').value)||140),
@@ -3707,15 +3501,6 @@ function openProfileSheet(){
       sug: Math.max(5, Number(document.getElementById('pfSug').value)||36)
     };
     state.profile.tastes = document.getElementById('pfTastes').value.split(',').map(x => x.trim()).filter(Boolean);
-    state.profile.supabaseConfig = Object.assign({}, getSupabaseCfg(), {
-      url: (document.getElementById('pfSbUrl')||{}).value?.trim() || '',
-      anonKey: (document.getElementById('pfSbKey')||{}).value?.trim() || ''
-    });
-    state.profile.familyBackupConfig = Object.assign({}, getFamilyCfg(), {
-      url: (document.getElementById('pfFamUrl')||{}).value?.trim() || '',
-      backupName: (document.getElementById('pfFamName')||{}).value?.trim() || state.profile.name,
-      passcode: (document.getElementById('pfFamPass')||{}).value || ''
-    });
     state.profile.sheetsConfig = {
       enabled: document.getElementById('pfSyncEnabled').checked,
       rollupSheetId: document.getElementById('pfRollupId').value.trim(),
@@ -3728,29 +3513,30 @@ function openProfileSheet(){
     saveProfile();
     updateProfileChip();
     const syncOn = isSheetSyncEnabled();
-    setSyncBadge(syncOn ? 'Sheets Sync ON' : chosenMode==='supabase' ? 'Cloud Backup' : chosenMode==='family' ? 'Family Backup' : 'Local only', syncOn ? 'ok' : 'local');
+    setSyncBadge(syncOn ? 'Sheets Sync ON' : 'On this phone', syncOn ? 'ok' : 'local');
     state.kitchenMounted = false;
     state.macrosMounted = false;
     renderAll();
     closeSheet();
-    showToast('Settings saved');
+    showToast('Preferences saved');
   });
   document.getElementById('pfExportBtn').addEventListener('click', () => {
     const dump = buildActiveProfilePayload();
     const blob = new Blob([JSON.stringify(dump, null, 2)], { type:'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `paakshala-${state.profile.name.toLowerCase().replace(/[^a-z0-9]+/g,'-')}-backup.json`;
+    a.download = `paakshala-${(state.profile.name||'profile').toLowerCase().replace(/[^a-z0-9]+/g,'-')}-backup.json`;
     a.click();
-    showToast('Exported backup JSON');
+    showToast('Saved backup file');
   });
+  document.getElementById('pfCsvExportBtn').addEventListener('click', downloadCsvReport);
   document.getElementById('pfImportFile').addEventListener('change', e => {
     const file = e.target.files && e.target.files[0];
     if(!file) return;
     const reader = new FileReader();
     reader.onload = () => {
       try{ applyImportedConfigObject(JSON.parse(String(reader.result||'{}'))); }
-      catch(err){ showToast('Invalid JSON file'); }
+      catch(err){ showToast('Could not read that backup file'); }
     };
     reader.readAsText(file);
   });
@@ -3902,7 +3688,7 @@ async function syncSheets(){
   const sc = getSheetsConfig();
   if(!sc.enabled){
     showToast('Enable Google Sheets Sync in Settings first');
-    setSyncBadge('Local only', 'local');
+    setSyncBadge('On this phone', 'local');
     return;
   }
   const btn = document.getElementById('syncBtn');
@@ -4004,7 +3790,7 @@ function init(){
   const pChip = document.getElementById('profileChipBtn');
   if(pChip) pChip.addEventListener('click', openProfileSwitcherSheet);
   updateProfileChip();
-  setSyncBadge(isSheetSyncEnabled() ? 'Sheets Sync ON' : 'Local only', isSheetSyncEnabled() ? 'ok' : 'local');
+  setSyncBadge(isSheetSyncEnabled() ? 'Sheets Sync ON' : 'On this phone', isSheetSyncEnabled() ? 'ok' : 'local');
   const regChk = document.getElementById('includeOtherCountriesChk');
   if(regChk) regChk.addEventListener('change', () => {
     state.regionMode = regChk.checked ? 'all' : 'my';
@@ -4165,29 +3951,20 @@ function openWelcomeFlow(startStep){
           </svg>
         </div>
         <div class="w-title">Paakshala</div>
-        <div class="w-sub">Track food, macros, weight & workouts — built for Indian, Canadian & Dubai kitchens.</div>
-        <div class="w-features">
-          <div class="w-feat">
-            <div class="w-feat-ico">🥗</div>
-            <div><b>164 Recipes & 425 Foods</b><span>Filtered strictly to Canada or Dubai / UAE</span></div>
-          </div>
-          <div class="w-feat">
-            <div class="w-feat-ico">📊</div>
-            <div><b>Macros, Sugar & Body Trends</b><span>23 body metrics + smart calorie & fiber rings</span></div>
-          </div>
-          <div class="w-feat">
-            <div class="w-feat-ico">🔒</div>
-            <div><b>Private by Design</b><span>Stays on your phone unless you choose cloud backup</span></div>
-          </div>
+        <div class="w-sub">Your everyday space for food, goals, and feeling good.</div>
+        <div class="w-calm-list">
+          <div class="w-calm-item"><span class="w-calm-dot"></span><span>Turn what's already in your kitchen into meals you'll enjoy</span></div>
+          <div class="w-calm-item"><span class="w-calm-dot"></span><span>See your daily calories, protein, and sugar without the guesswork</span></div>
+          <div class="w-calm-item"><span class="w-calm-dot"></span><span>Tailored to your body goals and the groceries near you</span></div>
         </div>
-        <div class="w-nav-row" style="flex-direction:column;gap:8px;align-items:center">
+        <div class="w-nav-row" style="flex-direction:column;gap:10px;align-items:center">
           <button type="button" class="btn-primary full" id="wGetStartedBtn" style="padding:13px;font-size:14.5px;border-radius:16px">Get Started</button>
-          <button type="button" class="w-link-btn" id="wReturningBtn">Sign in / Restore</button>
+          <button type="button" class="w-link-btn" id="wReturningBtn">Restore from a backup</button>
         </div>
       `;
       body.querySelector('#wGetStartedBtn').addEventListener('click', () => { draft.step = 2; renderStep(); });
       body.querySelector('#wReturningBtn').addEventListener('click', () => {
-        closeWelcome();
+        sheetOpenedFromWelcome = true;
         openProfileSwitcherSheet();
       });
       return;
@@ -4197,25 +3974,19 @@ function openWelcomeFlow(startStep){
       const calc = recalcDraft(false);
       body.innerHTML = `
         <div style="text-align:center;margin-bottom:12px">
-          <div class="eyebrow" style="color:var(--sage)">Step 2 of 3</div>
-          <div style="font-family:Georgia,serif;font-size:20px;font-weight:700;color:var(--ink);margin-top:2px">Quick Profile & Daily Plan</div>
+          <div class="eyebrow" style="color:var(--sage)">Step 2 of 2</div>
+          <div style="font-family:Georgia,serif;font-size:20px;font-weight:700;color:var(--ink);margin-top:2px">About You & Your Plan</div>
         </div>
         <div class="field" style="margin-bottom:10px">
           <label>First Name</label>
           <input class="input" id="wName" placeholder="Your first name" value="${esc(draft.name)}">
         </div>
-        <div class="eyebrow" style="margin-bottom:5px">Your Kitchen Region</div>
-        <div class="w-country-grid">
-          <button type="button" class="w-country-card ${draft.country==='CA'?'active':''}" data-wcountry="CA">
-            <span class="flag">🇨🇦</span>
-            <b>Canada</b>
-            <span>Walmart & Indian Grocery</span>
-          </button>
-          <button type="button" class="w-country-card ${draft.country==='UAE'?'active':''}" data-wcountry="UAE">
-            <span class="flag">🇦🇪</span>
-            <b>UAE · Dubai</b>
-            <span>Carrefour, Lulu, Spinneys</span>
-          </button>
+        <div class="field" style="margin-bottom:10px">
+          <label>Country</label>
+          <select class="input" id="wCountry">
+            <option value="CA" ${draft.country==='CA'?'selected':''}>Canada</option>
+            <option value="UAE" ${draft.country==='UAE'?'selected':''}>UAE (Dubai)</option>
+          </select>
         </div>
         <div class="form-grid" style="margin-bottom:6px">
           <div class="field"><label>Sex</label>
@@ -4292,7 +4063,10 @@ function openWelcomeFlow(startStep){
 
         <div class="w-nav-row">
           <button type="button" class="btn-soft" id="wBackBtn">← Back</button>
-          <button type="button" class="btn-primary full" id="wNextBtn">Next: Where to Save →</button>
+          <button type="button" class="btn-primary full" id="wStartBtn" style="padding:13px;font-size:14.5px;border-radius:16px">Start Tracking</button>
+        </div>
+        <div class="muted" style="font-size:11.5px;text-align:center;line-height:1.45;margin-top:10px;padding:0 6px">
+          Your data stays privately on your phone — nothing is shared with us. You can save a backup copy anytime in Settings.
         </div>
       `;
 
@@ -4310,10 +4084,9 @@ function openWelcomeFlow(startStep){
         }
       }
       body.querySelector('#wName').addEventListener('input', e => { draft.name = e.target.value; });
-      body.querySelectorAll('[data-wcountry]').forEach(btn => btn.addEventListener('click', () => {
-        draft.country = btn.dataset.wcountry;
-        body.querySelectorAll('[data-wcountry]').forEach(b => b.classList.toggle('active', b.dataset.wcountry === draft.country));
-      }));
+      body.querySelector('#wCountry').addEventListener('change', e => {
+        draft.country = e.target.value;
+      });
       body.querySelector('#wSex').addEventListener('change', e => { draft.sex = e.target.value; syncPlanInputs(false); });
       body.querySelector('#wAge').addEventListener('input', e => { draft.age = Number(e.target.value)||30; syncPlanInputs(false); });
       body.querySelector('#wHeightCm').addEventListener('input', e => { draft.heightCm = Number(e.target.value)||172; syncPlanInputs(false); });
@@ -4364,106 +4137,43 @@ function openWelcomeFlow(startStep){
         showToast('Reset to recommended targets');
       });
       body.querySelector('#wBackBtn').addEventListener('click', () => { draft.step = 1; renderStep(); });
-      body.querySelector('#wNextBtn').addEventListener('click', () => {
+      body.querySelector('#wStartBtn').addEventListener('click', () => {
         draft.name = body.querySelector('#wName').value.trim();
-        if(!draft.name){ showToast('Enter your first name to continue'); body.querySelector('#wName').focus(); return; }
-        draft.step = 3;
-        renderStep();
+        if(!draft.name){ showToast('Enter your first name to get started'); body.querySelector('#wName').focus(); return; }
+        const calc = recalcDraft(false);
+        const id = 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2,5);
+        const meta = getProfilesMeta();
+        meta.push({ id, name: draft.name, country: draft.country, createdAt: TODAY_KEY });
+        saveProfilesMeta(meta);
+        const hCm = getDraftHeightCm();
+        const wKg = getDraftWeightKg();
+        const pKey = 'paakshala_profile_' + id + '_';
+        rawLsSet(pKey + 'mf_profile', {
+          name: draft.name,
+          country: draft.country,
+          storageMode: 'device',
+          sheetsConfig: { enabled: false, rollupSheetId: '', workoutSheetId: '', appsScriptUrl: '', extraSheets: {} },
+          targets: {
+            cal: Math.max(800, Number(draft.targets.cal)||calc.targets.cal),
+            pro: Math.max(20, Number(draft.targets.pro)||calc.targets.pro),
+            carb: Math.max(10, Number(draft.targets.carb)||calc.targets.carb),
+            fat: Math.max(10, Number(draft.targets.fat)||calc.targets.fat),
+            fib: Math.max(5, Number(draft.targets.fib)||calc.targets.fib),
+            sug: Math.max(5, Number(draft.targets.sug)||calc.targets.sug)
+          },
+          tastes: draft.country === 'UAE' ? ['labneh','chicken','halloumi','chickpeas','lentils','salad'] : ['chicken','yogurt','eggs','lentils','spinach','salad'],
+          sex: draft.sex, heightCm: hCm, weightKg: wKg, age: draft.age, activity: draft.activity, goal: draft.goal,
+          workoutPlan: computeWorkoutPlan(draft.trainingDays, draft.experience, draft.goal)
+        });
+        rawLsSet(pKey + 'mf_weighins', []);
+        rawLsSet(pKey + 'mf_logs_' + TODAY_KEY, []);
+        sheetOpenedFromWelcome = false;
+        reloadProfileState(id);
+        closeWelcome();
+        showToast(`Welcome, ${draft.name}!`);
       });
       return;
     }
-
-    // Step 3: Where to Save
-    body.innerHTML = `
-      <div style="text-align:center;margin-bottom:12px">
-        <div class="eyebrow" style="color:var(--sage)">Step 3 of 3</div>
-        <div style="font-family:Georgia,serif;font-size:20px;font-weight:700;color:var(--ink);margin-top:2px">Where Should Your Data Save?</div>
-        <div class="muted" style="font-size:12px;margin-top:4px">Pick one — you can change this anytime in Settings.</div>
-      </div>
-      <div class="storage-opts" id="wStorageOpts">
-        <label class="storage-card ${draft.storageMode==='device'?'active':''}">
-          <input type="radio" name="wStorageMode" value="device" ${draft.storageMode==='device'?'checked':''}>
-          <div>
-            <div class="storage-card-title">This Device Only (Default)</div>
-            <div class="storage-card-sub">Your logs stay saved right on your phone even after closing the app. Zero login required.</div>
-          </div>
-        </label>
-        <label class="storage-card ${draft.storageMode==='family'?'active':''}">
-          <input type="radio" name="wStorageMode" value="family" ${draft.storageMode==='family'?'checked':''}>
-          <div>
-            <div class="storage-card-title">Family Backup (Separate Drive Folder)</div>
-            <div class="storage-card-sub">For family members who want optional backup to a separate Drive folder with a passcode.</div>
-          </div>
-        </label>
-        <label class="storage-card ${draft.storageMode==='supabase'?'active':''}">
-          <input type="radio" name="wStorageMode" value="supabase" ${draft.storageMode==='supabase'?'checked':''}>
-          <div>
-            <div class="storage-card-title">Private Email Login (Supabase)</div>
-            <div class="storage-card-sub">For friends who want personal email sync across devices. Never touches any Drive or Sheets.</div>
-          </div>
-        </label>
-      </div>
-      <div class="muted" style="font-size:11px;background:#FAF8F5;border:1px solid var(--line);border-radius:12px;padding:10px 11px;margin-top:4px;line-height:1.4">
-        <b>Ready for ${esc(draft.name)} (${draft.country==='UAE'?'Dubai / UAE':'Canada'}):</b> ${Math.round(draft.targets.cal)} kcal · ${Math.round(draft.targets.pro)}g P · ${Math.round(draft.targets.carb)}g C · ${Math.round(draft.targets.fat)}g F · ${Math.round(draft.targets.fib)}g Fib · ${Math.round(draft.targets.sug)}g Sugar cap.
-      </div>
-      <div class="w-nav-row">
-        <button type="button" class="btn-soft" id="wBackBtn">← Back</button>
-        <button type="button" class="btn-primary full" id="wStartBtn" style="padding:13px;font-size:14.5px;border-radius:16px">Start Tracking →</button>
-      </div>
-    `;
-    body.querySelectorAll('#wStorageOpts input[type="radio"]').forEach(r => {
-      r.addEventListener('change', () => {
-        draft.storageMode = r.value;
-        body.querySelectorAll('#wStorageOpts .storage-card').forEach(c => {
-          c.classList.toggle('active', c.querySelector('input').value === draft.storageMode);
-        });
-      });
-    });
-    body.querySelector('#wBackBtn').addEventListener('click', () => { draft.step = 2; renderStep(); });
-    body.querySelector('#wStartBtn').addEventListener('click', () => {
-      const calc = recalcDraft(false);
-      const id = 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2,5);
-      const meta = getProfilesMeta();
-      meta.push({ id, name: draft.name, country: draft.country, createdAt: TODAY_KEY });
-      saveProfilesMeta(meta);
-      const hCm = getDraftHeightCm();
-      const wKg = getDraftWeightKg();
-      const hM = Math.max(1.2, hCm / 100);
-      const pKey = 'paakshala_profile_' + id + '_';
-      rawLsSet(pKey + 'mf_profile', {
-        name: draft.name,
-        country: draft.country,
-        storageMode: draft.storageMode,
-        sheetsConfig: { enabled: false, rollupSheetId: '', workoutSheetId: '', appsScriptUrl: '', extraSheets: {} },
-        supabaseConfig: { url: '', anonKey: '', userEmail: '', accessToken: '', userId: '', lastSync: '' },
-        familyBackupConfig: { url: '', passcode: '', backupName: draft.name, lastSync: '' },
-        targets: {
-          cal: Math.max(800, Number(draft.targets.cal)||calc.targets.cal),
-          pro: Math.max(20, Number(draft.targets.pro)||calc.targets.pro),
-          carb: Math.max(10, Number(draft.targets.carb)||calc.targets.carb),
-          fat: Math.max(10, Number(draft.targets.fat)||calc.targets.fat),
-          fib: Math.max(5, Number(draft.targets.fib)||calc.targets.fib),
-          sug: Math.max(5, Number(draft.targets.sug)||calc.targets.sug)
-        },
-        tastes: draft.country === 'UAE' ? ['labneh','chicken','halloumi','chickpeas','lentils','salad'] : ['chicken','yogurt','eggs','lentils','spinach','salad'],
-        sex: draft.sex, heightCm: hCm, age: draft.age, activity: draft.activity, goal: draft.goal, workoutPlan: computeWorkoutPlan(draft.trainingDays, draft.experience, draft.goal)
-      });
-      rawLsSet(pKey + 'mf_weighins', [{
-        date: TODAY_KEY, label: 'Starting baseline', weight: wKg, bmi: +(wKg/(hM*hM)).toFixed(1),
-        bodyFat: draft.sex === 'female' ? 28 : 22, fatMass: +(wKg*0.22).toFixed(1),
-        subqFat: 19, visceralFat: 7, musclePct: 73, muscleMass: +(wKg*0.73).toFixed(1),
-        skelPct: 47, skelMass: +(wKg*0.47).toFixed(1), bonePct: 4.1, boneMass: 2.9,
-        ffm: +(wKg*0.78).toFixed(1), waterPct: 56, waterMass: +(wKg*0.56).toFixed(1),
-        proteinPct: 17, proteinMass: +(wKg*0.17).toFixed(1), metAge: draft.age, bmr: calc.bmr
-      }]);
-      rawLsSet(pKey + 'mf_logs_' + TODAY_KEY, []);
-      reloadProfileState(id);
-      closeWelcome();
-      showToast(`Welcome, ${draft.name}!`);
-      if(draft.storageMode !== 'device'){
-        setTimeout(() => openProfileSheet(), 320);
-      }
-    });
   }
 
   renderStep();
