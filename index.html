@@ -1456,9 +1456,6 @@ function reloadProfileState(profileId){
   const syncBtn = document.getElementById('syncBtn');
   if(syncBtn) syncBtn.style.opacity = syncOn ? '1' : '0.45';
   renderAll();
-  if(!hasCompletedOnboarding()){
-    openWelcomeFlow(1);
-  }
 }
 
 // Build swap mapping for Train tab
@@ -3881,6 +3878,9 @@ function init(){
   });
 
   renderAll();
+  if(!hasCompletedOnboarding()){
+    openWelcomeFlow(1);
+  }
 }
 
 
