@@ -1393,20 +1393,52 @@ async function postToAppsScript(payload){
     setSyncBadge('On this phone', 'local');
     return { ok: false, localOnly: true };
   }
+  const body = JSON.stringify(payload);
   try{
-    await fetch(url, {
+    const res = await fetch(url, {
       method: 'POST',
-      mode: 'no-cors',
+      redirect: 'follow',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(payload)
+      body
     });
+    if(res && res.type === 'opaque'){
+      const ts = new Date().toLocaleTimeString('en-CA', { hour:'numeric', minute:'2-digit' });
+      lsSet('mf_last_sheet_push', { action: payload.action, at: ts, opaque: true });
+      setSyncBadge('Sent · ' + ts, 'pending');
+      return { ok: true, opaque: true };
+    }
+    if(!res || !res.ok){
+      const errMsg = res ? ('HTTP ' + res.status) : 'No response';
+      setSyncBadge('Sync failed', 'pending');
+      return { ok: false, error: errMsg };
+    }
+    let data = {};
+    try{ data = await res.json(); }catch(_e){}
+    if(data && data.ok === false){
+      setSyncBadge('Sync error', 'pending');
+      return { ok: false, error: data.error || 'Sheet rejected update' };
+    }
     const ts = new Date().toLocaleTimeString('en-CA', { hour:'numeric', minute:'2-digit' });
     lsSet('mf_last_sheet_push', { action: payload.action, at: ts });
     setSyncBadge('Synced · ' + ts, 'ok');
-    return { ok: true };
+    return { ok: true, data };
   }catch(e){
-    setSyncBadge('Saved locally · sync pending', 'pending');
-    return { ok: false, offline: true };
+    // Fallback for browsers that block reading Apps Script cross-origin redirect
+    try{
+      await fetch(url, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body
+      });
+      const ts = new Date().toLocaleTimeString('en-CA', { hour:'numeric', minute:'2-digit' });
+      lsSet('mf_last_sheet_push', { action: payload.action, at: ts, opaque: true });
+      setSyncBadge('Sent · verify Sheet', 'pending');
+      return { ok: true, opaque: true };
+    }catch(e2){
+      setSyncBadge('Saved locally · sync pending', 'pending');
+      return { ok: false, offline: true, error: e2 && e2.message ? e2.message : 'Network error' };
+    }
   }
 }
 
@@ -2494,7 +2526,7 @@ function renderKitchenDynamic(){
     state.meals.push(mealEntry);
     saveMeals();
     if(isOwnerProfile()){
-      postToAppsScript({ action: 'saveFood', date: TODAY_KEY, mealType: mealEntry.slot, items: [mealEntry] });
+      postToAppsScript({ action: 'saveFood', date: TODAY_KEY, mealType: mealEntry.slot, items: [Object.assign({}, mealEntry, { weight: Number(mealEntry.weight) > 0 ? Number(mealEntry.weight) : 100 })] });
     }
     renderToday(); renderLog();
     showToast('Logged: ' + dishName);
@@ -2716,7 +2748,7 @@ function renderMacrosDynamic(){
     state.meals.push(mealEntry);
     saveMeals();
     if(isOwnerProfile()){
-      postToAppsScript({ action: 'saveFood', date: TODAY_KEY, mealType: mealEntry.slot, items: [mealEntry] });
+      postToAppsScript({ action: 'saveFood', date: TODAY_KEY, mealType: mealEntry.slot, items: [Object.assign({}, mealEntry, { weight: Number(mealEntry.weight) > 0 ? Number(mealEntry.weight) : 100 })] });
     }
     renderToday(); renderLog();
     showToast('Logged: ' + combo.name);
@@ -2753,7 +2785,7 @@ function logRecipeById(id){
   });
   saveMeals();
   if(isOwnerProfile()){
-    postToAppsScript({ action: 'saveFood', date: TODAY_KEY, mealType: r.slot, items: [{ name:r.title, cal:r.cal, pro:r.pro, carb:r.carb, fat:r.fat, fib:r.fib, sug:r.sug }] });
+    postToAppsScript({ action: 'saveFood', date: TODAY_KEY, mealType: r.slot, items: [{ name:r.title, weight:100, cal:r.cal, pro:r.pro, carb:r.carb, fat:r.fat, fib:r.fib, sug:r.sug }] });
   }
   renderAll();
   showToast('Logged: ' + r.title);
@@ -3311,11 +3343,61 @@ function renderTrain(){
     saveWorkoutDraft(); renderTrain();
   }));
   const saveBtn = el.querySelector('#saveWorkoutBtn');
-  if(saveBtn) saveBtn.addEventListener('click', () => {
+  if(saveBtn) saveBtn.addEventListener('click', async () => {
     saveWorkoutDraft();
-    showToast('Workout saved!');
-    if(isSheetSyncEnabled()){
-      postToAppsScript({ action: 'saveWorkout', date: TODAY_KEY, split: mode==='custom' && activeCustom ? activeCustom.name : split, sets: totalSets, volume: Math.round(totalVol) });
+    if(!isSheetSyncEnabled()){
+      showToast('Workout saved locally!');
+      return;
+    }
+    const splitLabel = (mode === 'custom' && activeCustom) ? activeCustom.name : split;
+    const latestW = (state.weighIns && state.weighIns.length) ? Number(state.weighIns[state.weighIns.length - 1].weight) : '';
+    const startTime = new Date().toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' });
+    const setsPayload = [];
+    (items || []).forEach(ex => {
+      (ex.sets || []).forEach((s, si) => {
+        if(!s || !s.done) return;
+        setsPayload.push({
+          date: TODAY_KEY,
+          split: splitLabel,
+          exercise: ex.activeName || ex.primaryName || '',
+          setNum: s.num !== undefined ? Number(s.num) : (si + 1),
+          weight: s.weight !== undefined && s.weight !== '' ? Number(s.weight) : 0,
+          reps: s.reps !== undefined && s.reps !== '' ? Number(s.reps) : 0,
+          rir: s.rir !== undefined && s.rir !== '' ? Number(s.rir) : '',
+          notes: ''
+        });
+      });
+    });
+    if(!setsPayload.length){
+      showToast('Saved locally · check at least 1 set ✓ to sync to Sheet');
+      return;
+    }
+    state.savingWorkout = true;
+    saveBtn.disabled = true;
+    saveBtn.textContent = 'Syncing Workout…';
+    const res = await postToAppsScript({
+      action: 'saveWorkout',
+      session: {
+        date: TODAY_KEY,
+        split: splitLabel,
+        startTime,
+        duration: '',
+        bodyweight: (Number.isFinite(latestW) && latestW > 0) ? latestW : '',
+        rpe: '',
+        completed: 'Yes',
+        notes: 'Logged via Paakshala'
+      },
+      sets: setsPayload
+    });
+    state.savingWorkout = false;
+    saveBtn.disabled = false;
+    saveBtn.textContent = isSheetSyncEnabled() ? 'Save Workout to Sheet' : 'Save Workout';
+    if(res && res.ok){
+      showToast(res.opaque
+        ? `Sent ${setsPayload.length} sets · check Sheet`
+        : `Workout synced (${setsPayload.length} sets)!`);
+    } else {
+      showToast(`Saved locally · sync failed${res && res.error ? ': ' + res.error : ''}`);
     }
   });
 }
@@ -3807,7 +3889,7 @@ function init(){
     }
     saveMeals();
     if(isOwnerProfile()){
-      postToAppsScript({ action: 'saveFood', date: TODAY_KEY, mealType: entry.slot, items: [entry] });
+      postToAppsScript({ action: 'saveFood', date: TODAY_KEY, mealType: entry.slot, items: [Object.assign({}, entry, { weight: Number(entry.weight) > 0 ? Number(entry.weight) : 100 })] });
     }
     e.target.reset();
     renderAll();
