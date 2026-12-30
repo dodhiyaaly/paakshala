@@ -854,6 +854,27 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .sug-mini-thumb { width:56px; height:56px; border-radius:12px; overflow:hidden; flex-shrink:0; }
 .sug-mini-thumb svg { width:100%; height:100%; display:block; }
 
+
+/* === v9.1 CONSISTENCY GRID === */
+.hm-wrap { display:flex; flex-direction:column; gap:10px; }
+.hm-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; width:100%; }
+.hm-dow { font-size:10px; font-weight:800; color:var(--ink-3); text-align:center; padding-bottom:2px; }
+.hm-sq {
+  min-height:42px; border-radius:9px; background:#ECE8E0; border:1.5px solid transparent;
+  cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  padding:3px 2px; gap:1px; transition:transform .12s ease; color:var(--ink-2);
+}
+.hm-sq:active { transform:scale(0.95); }
+.hm-sq.under { background:#68B684; color:#fff; }
+.hm-sq.near { background:#4E8C69; color:#fff; }
+.hm-sq.over { background:#C26D4F; color:#fff; }
+.hm-sq.today { border-color:#1F3D2E; box-shadow:0 0 0 1px #1F3D2E; }
+.hm-sq.future { opacity:0.42; }
+.hm-d { font-size:10.5px; font-weight:800; line-height:1; }
+.hm-k { font-size:8.5px; font-weight:700; opacity:0.92; line-height:1; }
+.hm-legend { display:flex; flex-wrap:wrap; gap:12px; font-size:11px; color:var(--ink-3); align-items:center; }
+.hm-dot { display:inline-block; width:9px; height:9px; border-radius:3px; margin-right:5px; vertical-align:middle; }
+
 </style>
 </head>
 <body>
@@ -2044,6 +2065,178 @@ function getTodaysWorkoutSummary(){
   }
   return { logged: false, name: 'Yet to be logged', sub: 'Tap to start a session' };
 }
+
+// ============================================================
+// CONSISTENCY GRID & DAY DETAIL SHEET (Restored & Upgraded in v9.1)
+// ============================================================
+function getDayHistoryMap(){
+  if(state.dayHistoryMap && typeof state.dayHistoryMap === 'object') return state.dayHistoryMap;
+  const saved = lsGet('mf_day_history', {});
+  state.dayHistoryMap = (saved && typeof saved === 'object') ? saved : {};
+  return state.dayHistoryMap;
+}
+function addDaysISO(iso, delta){
+  const p = String(iso || TODAY_KEY).split('-').map(Number);
+  const d = new Date(Date.UTC(p[0], (p[1]||1)-1, (p[2]||1) + delta));
+  return d.toISOString().slice(0, 10);
+}
+function getMondayOfWeekISO(iso){
+  const p = String(iso || TODAY_KEY).split('-').map(Number);
+  const d = new Date(Date.UTC(p[0], (p[1]||1)-1, p[2]||1));
+  const dow = (d.getUTCDay() + 6) % 7; // Mon=0..Sun=6
+  d.setUTCDate(d.getUTCDate() - dow);
+  return d.toISOString().slice(0, 10);
+}
+function getDaySummaryData(iso){
+  const hist = getDayHistoryMap();
+  const sheetDay = hist[iso] || null;
+  let meals = [];
+  if(iso === TODAY_KEY){
+    const localToday = Array.isArray(state.meals) ? state.meals : [];
+    meals = localToday.length ? localToday : (sheetDay && Array.isArray(sheetDay.meals) ? sheetDay.meals : []);
+  } else {
+    const localDay = lsGet('mf_logs_' + iso, []);
+    if(Array.isArray(localDay) && localDay.length) meals = localDay;
+    else if(sheetDay && Array.isArray(sheetDay.meals)) meals = sheetDay.meals;
+  }
+  const totals = meals.reduce((a, m) => {
+    a.cal += Number(m.cal) || 0;
+    a.pro += Number(m.pro) || 0;
+    a.carb += Number(m.carb) || 0;
+    a.fat += Number(m.fat) || 0;
+    a.fib += Number(m.fib) || 0;
+    a.sug += Number(m.sug) || 0;
+    return a;
+  }, { cal:0, pro:0, carb:0, fat:0, fib:0, sug:0 });
+  if(sheetDay && Number(sheetDay.cal) > totals.cal){
+    totals.cal = Number(sheetDay.cal) || 0;
+    totals.pro = Number(sheetDay.pro) || 0;
+    totals.carb = Number(sheetDay.carb) || 0;
+    totals.fat = Number(sheetDay.fat) || 0;
+    totals.fib = Number(sheetDay.fib) || 0;
+    totals.sug = Number(sheetDay.sug) || 0;
+  }
+  const wis = (Array.isArray(state.weighIns) ? state.weighIns : []).filter(w => String(w.date || '').trim() === iso);
+  const weighIn = wis.length ? wis[wis.length - 1] : null;
+  const sessions = (Array.isArray(state.sheetSessions) ? state.sheetSessions : []).filter(s => String(s.date || '').trim() === iso);
+  const sets = (Array.isArray(state.sheetSets) ? state.sheetSets : []).filter(s => String(s.date || '').trim() === iso);
+  let workout = sessions.length ? sessions[sessions.length - 1] : null;
+  if(!workout && iso === TODAY_KEY && typeof getTodaysWorkoutSummary === 'function'){
+    const tw = getTodaysWorkoutSummary();
+    if(tw.logged) workout = { split: tw.name, totalSets: '', totalVolume: tw.sub };
+  }
+  return { iso, meals, totals, weighIn, workout, sets, hasFood: totals.cal > 0 || meals.length > 0 };
+}
+function formatShortKcal(n){
+  if(n >= 1000) return (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
+  return String(Math.round(n));
+}
+function buildConsistencyGridHTML(){
+  const startMon = addDaysISO(getMondayOfWeekISO(TODAY_KEY), -21); // 4 weeks ending this week (28 days)
+  const targetCal = Number((state.profile && state.profile.targets && state.profile.targets.cal) || 2000);
+  const dows = ['M','T','W','T','F','S','S'];
+  let cells = dows.map(d => `<div class="hm-dow">${d}</div>`).join('');
+  for(let i = 0; i < 28; i++){
+    const iso = addDaysISO(startMon, i);
+    const dayNum = Number(iso.slice(8, 10));
+    const sum = getDaySummaryData(iso);
+    let cls = 'hm-sq';
+    let sub = '';
+    if(iso > TODAY_KEY) cls += ' future';
+    if(sum.hasFood){
+      if(sum.totals.cal > targetCal * 1.05) cls += ' over';
+      else if(sum.totals.cal >= targetCal * 0.85) cls += ' near';
+      else cls += ' under';
+      sub = formatShortKcal(sum.totals.cal);
+    }
+    if(iso === TODAY_KEY) cls += ' today';
+    const title = sum.hasFood ? `${iso} · ${Math.round(sum.totals.cal)} kcal` : `${iso} · Not logged`;
+    cells += `<button type="button" class="${cls}" data-day-detail="${iso}" title="${esc(title)}" aria-label="${esc(title)}">
+      <span class="hm-d">${dayNum}</span>
+      ${sub ? `<span class="hm-k">${esc(sub)}</span>` : ''}
+    </button>`;
+  }
+  const startLabel = startMon.slice(5);
+  const endLabel = addDaysISO(startMon, 27).slice(5);
+  return `
+    <div class="card" id="consistencyGridCard">
+      <div class="card-h" style="margin-bottom:8px">
+        <div>
+          <div class="card-title" style="font-size:15px">Consistency Grid</div>
+          <div class="muted" style="font-size:11px">${esc(startLabel)} – ${esc(endLabel)} · Tap any day for details</div>
+        </div>
+      </div>
+      <div class="hm-wrap">
+        <div class="hm-grid" id="heatmapGrid">${cells}</div>
+        <div class="hm-legend">
+          <span><span class="hm-dot" style="background:#68B684"></span>Under</span>
+          <span><span class="hm-dot" style="background:#4E8C69"></span>On target</span>
+          <span><span class="hm-dot" style="background:#C26D4F"></span>Over</span>
+          <span><span class="hm-dot" style="background:#ECE8E0"></span>Empty</span>
+        </div>
+      </div>
+    </div>
+  `;
+}
+function openDayDetailSheet(iso){
+  const sum = getDaySummaryData(iso);
+  const g = (state.profile && state.profile.targets) || { cal:2000, pro:140, carb:210, fat:60, fib:28, sug:36 };
+  const t = sum.totals;
+  const wi = sum.weighIn;
+  const wo = sum.workout;
+  openSheet('Day Detail', iso, `
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px">
+      <div style="background:#FAF8F5;border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center">
+        <div style="font-size:15px;font-weight:800;color:var(--ink)">${Math.round(t.cal).toLocaleString()}</div>
+        <div class="muted" style="font-size:10px">/ ${g.cal} kcal</div>
+      </div>
+      <div style="background:#FAF8F5;border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center">
+        <div style="font-size:15px;font-weight:800;color:var(--sage)">${Math.round(t.pro)}g</div>
+        <div class="muted" style="font-size:10px">Protein / ${g.pro}g</div>
+      </div>
+      <div style="background:#FAF8F5;border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center">
+        <div style="font-size:15px;font-weight:800;color:${t.sug<=g.sug?'var(--sage)':'var(--terra)'}">${Math.round(t.sug)}g</div>
+        <div class="muted" style="font-size:10px">Sugar / ${g.sug}g</div>
+      </div>
+    </div>
+    <div class="muted" style="font-size:11.5px;margin-bottom:12px;text-align:center">
+      Carbs: <b>${Math.round(t.carb)}g</b> · Fat: <b>${Math.round(t.fat)}g</b> · Fiber: <b>${Math.round(t.fib)}g</b>
+    </div>
+
+    <div class="eyebrow" style="margin:8px 0 6px">Food Logged (${sum.meals.length})</div>
+    ${sum.meals.length ? `
+      <div style="border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:12px">
+        ${sum.meals.map(m => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line);font-size:12.5px">
+          <div style="min-width:0;flex:1">
+            <div style="font-weight:700;color:var(--ink)">${esc(m.name || 'Meal')}</div>
+            <div class="muted" style="font-size:11px">${m.weight ? esc(m.weight + 'g · ') : ''}${Math.round(Number(m.pro)||0)}g P · ${Math.round(Number(m.carb)||0)}g C · ${Math.round(Number(m.fat)||0)}g F</div>
+          </div>
+          <div style="font-weight:800;color:var(--ink);white-space:nowrap">${Math.round(Number(m.cal)||0)} kcal</div>
+        </div>`).join('')}
+      </div>
+    ` : `<div class="muted" style="font-size:12.5px;padding:10px;background:#FAF8F5;border-radius:12px;margin-bottom:12px">No food logged on this day.</div>`}
+
+    <div class="eyebrow" style="margin:8px 0 6px">Weight &amp; Body Metrics</div>
+    ${wi ? `
+      <div style="padding:10px 12px;background:#FAF8F5;border:1px solid var(--line);border-radius:12px;margin-bottom:12px;font-size:12.5px">
+        <div style="font-weight:800;font-size:14px;color:var(--ink)">${Number(wi.weight).toFixed(1)} kg${wi.bodyFat ? ' · ' + wi.bodyFat + '% BF' : ''}</div>
+        <div class="muted" style="font-size:11px;margin-top:2px">
+          ${wi.visceralFat ? 'Visceral: ' + wi.visceralFat + ' · ' : ''}${wi.musclePct ? 'Muscle: ' + wi.musclePct + '% · ' : ''}${wi.waterPct ? 'Water: ' + wi.waterPct + '%' : ''}${wi.label ? ' · ' + esc(wi.label) : ''}
+        </div>
+      </div>
+    ` : `<div class="muted" style="font-size:12.5px;padding:10px;background:#FAF8F5;border-radius:12px;margin-bottom:12px">No weigh-in recorded on this day.</div>`}
+
+    <div class="eyebrow" style="margin:8px 0 6px">Workout Logged</div>
+    ${wo ? `
+      <div style="padding:10px 12px;background:#FAF8F5;border:1px solid var(--line);border-radius:12px;font-size:12.5px">
+        <div style="font-weight:800;color:var(--forest)">${esc(wo.split || 'Workout')}</div>
+        <div class="muted" style="font-size:11px;margin-top:2px">${wo.totalSets ? wo.totalSets + ' sets' : ''}${wo.totalVolume ? ' · ' + esc(String(wo.totalVolume)) + ' lbs' : ''}${wo.notes ? ' · ' + esc(wo.notes) : ''}</div>
+        ${sum.sets && sum.sets.length ? `<div style="margin-top:6px;font-size:11.5px;color:var(--ink-2)">${sum.sets.slice(0,12).map(st => `<div>• ${esc(st.exercise)} — ${st.weight} lbs × ${st.reps}</div>`).join('')}</div>` : ''}
+      </div>
+    ` : `<div class="muted" style="font-size:12.5px;padding:10px;background:#FAF8F5;border-radius:12px">No workout logged on this day.</div>`}
+  `);
+}
+
 function renderToday(){
   const t = getTotals(), g = state.profile.targets, rem = getRemaining();
   const sugarColor = t.sug > g.sug ? '#FCA5A5' : t.sug >= g.sug * 0.8 ? '#FCD34D' : '#86EFAC';
@@ -2181,10 +2374,14 @@ function renderToday(){
       ${macroBarRow('Fiber', t.fib, g.fib, '#3B8265')}
       ${macroBarRow('Sugar (cap)', t.sug, g.sug, t.sug > g.sug ? 'var(--terra)' : '#D98B66')}
     </div>
+    ${buildConsistencyGridHTML()}
   `;
 
   document.querySelectorAll('#todayContent [data-jump]').forEach(b => {
     b.addEventListener('click', () => switchTab(b.dataset.jump));
+  });
+  document.querySelectorAll('#todayContent [data-day-detail]').forEach(b => {
+    b.addEventListener('click', () => openDayDetailSheet(b.dataset.dayDetail));
   });
   document.querySelectorAll('#todayContent [data-open-recipe]').forEach(b => {
     b.addEventListener('click', () => openRecipeSheet(b.dataset.openRecipe));
@@ -3974,6 +4171,48 @@ async function syncSheets(){
       state.syncStatus.dec28 = 'error: ' + (e.message || 'fetch failed');
     }
   }
+
+    // 2b. Pull multi-day history into state.dayHistoryMap for Consistency Grid (owner-only!)
+    try{
+      const histMap = getDayHistoryMap();
+      const weekSources = [];
+      const dayNames = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+      if(sc.extraSheets && sc.extraSheets.dec21) weekSources.push({ id: sc.extraSheets.dec21, monday: '2026-12-21' });
+      if(sc.extraSheets && sc.extraSheets.dec28) weekSources.push({ id: sc.extraSheets.dec28, monday: '2026-12-28' });
+      if(activeWeeklyId && !weekSources.some(w => w.id === activeWeeklyId)){
+        weekSources.push({ id: activeWeeklyId, monday: getMondayOfWeekISO(TODAY_KEY) });
+      }
+      for(let wi = 0; wi < weekSources.length; wi++){
+        const ws = weekSources[wi];
+        for(let di = 0; di < dayNames.length; di++){
+          const iso = addDaysISO(ws.monday, di);
+          if(iso > TODAY_KEY) continue;
+          try{
+            const csv = await fetchGvizCSV(ws.id, dayNames[di]);
+            const p = parseDaySheetMeals(csv, iso);
+            const totCal = Number(p.dayTotalCal) || p.meals.reduce((a, m) => a + (Number(m.cal)||0), 0);
+            if(p.meals.length > 0 || totCal > 0){
+              const sums = p.meals.reduce((a, m) => {
+                a.pro += Number(m.pro)||0; a.carb += Number(m.carb)||0; a.fat += Number(m.fat)||0;
+                a.fib += Number(m.fib)||0; a.sug += Number(m.sug)||0; return a;
+              }, { pro:0, carb:0, fat:0, fib:0, sug:0 });
+              histMap[iso] = {
+                cal: Math.round(totCal),
+                pro: +sums.pro.toFixed(1),
+                carb: +sums.carb.toFixed(1),
+                fat: +sums.fat.toFixed(1),
+                fib: +sums.fib.toFixed(1),
+                sug: +sums.sug.toFixed(1),
+                meals: p.meals
+              };
+            }
+          }catch(_dayErr){}
+        }
+      }
+      state.dayHistoryMap = histMap;
+      lsSet('mf_day_history', histMap);
+    }catch(_histErr){}
+
 
   // 3. Fetch & PARSE all Renpho weigh-ins from Body Progress tab
   if(sc.workoutSheetId){
