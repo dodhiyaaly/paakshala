@@ -842,6 +842,18 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .ex-picker-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 10px; border-bottom: 1px solid var(--line); }
 .ex-picker-row:last-child { border-bottom: none; }
 
+
+/* === v9 UX FIXES === */
+.set-count-row { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:6px 0 6px; padding:0 1px; }
+.set-count-ctrl { display:inline-flex; align-items:center; gap:6px; background:#F4F2ED; border:1px solid var(--line); border-radius:999px; padding:2px 6px; font-size:11px; font-weight:700; color:var(--ink-2); }
+.set-count-ctrl button { width:22px; height:22px; border-radius:50%; background:#fff; border:1px solid var(--line); font-weight:800; font-size:13px; color:var(--ink); display:inline-flex; align-items:center; justify-content:center; cursor:pointer; }
+.add-set-btn { width:100%; margin-top:6px; padding:6px 10px; border-radius:10px; border:1px dashed var(--line); background:#FAF8F5; font-size:11.5px; font-weight:700; color:var(--sage); cursor:pointer; }
+.sug-mini-list { display:flex; flex-direction:column; gap:10px; }
+.sug-mini-row { display:flex; gap:10px; align-items:center; padding-top:8px; border-top:1px solid var(--line); }
+.sug-mini-row:first-child { padding-top:0; border-top:none; }
+.sug-mini-thumb { width:56px; height:56px; border-radius:12px; overflow:hidden; flex-shrink:0; }
+.sug-mini-thumb svg { width:100%; height:100%; display:block; }
+
 </style>
 </head>
 <body>
@@ -1807,6 +1819,133 @@ function sparklineSVG(values, stroke, fill){
   </svg>`;
 }
 
+
+// ============================================================
+// SHEET MODAL HELPERS (Restored in v9 — fixes Weigh-In, Settings, Recipe Detail)
+// ============================================================
+function openSheet(eyebrow, title, bodyHtml){
+  const bd = document.getElementById('sheetBackdrop');
+  const eb = document.getElementById('sheetEyebrow');
+  const tt = document.getElementById('sheetTitle');
+  const body = document.getElementById('sheetBody');
+  if(eb) eb.textContent = eyebrow || 'Detail';
+  if(tt) tt.textContent = title || '';
+  if(body) body.innerHTML = bodyHtml || '';
+  if(bd) bd.classList.add('open');
+}
+function closeSheet(){
+  const bd = document.getElementById('sheetBackdrop');
+  if(bd) bd.classList.remove('open');
+  if(typeof sheetOpenedFromWelcome !== 'undefined' && sheetOpenedFromWelcome){
+    sheetOpenedFromWelcome = false;
+    if(typeof hasCompletedOnboarding === 'function' && !hasCompletedOnboarding()){
+      const wo = document.getElementById('welcomeOverlay');
+      if(wo) wo.style.display = 'flex';
+    }
+  }
+}
+function openRecipeSheet(id){
+  const r = (RECIPES || []).find(x => x.id === id);
+  if(!r) return;
+  const isFav = (state.favorites || []).includes(r.id);
+  openSheet(esc(r.cuisine || 'Recipe') + ' · ' + esc(r.slot || ''), esc(r.title), `
+    <div style="border-radius:16px;overflow:hidden;height:140px;margin-bottom:12px">${recipeArtSVG(r)}</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
+      <span class="pill sage">${r.cal} kcal</span>
+      <span class="pill slate">${r.pro}g P</span>
+      <span class="pill slate">${r.carb}g C</span>
+      <span class="pill slate">${r.fat}g F</span>
+      <span class="pill slate">${r.fib}g Fib</span>
+      <span class="pill ${r.sug<=4?'sage':'terra'}">${r.sug}g Sugar</span>
+      <span class="pill">${r.time || 15} min</span>
+    </div>
+    <div class="eyebrow" style="margin:8px 0 4px">Ingredients</div>
+    <ul style="margin:0 0 12px 18px;font-size:13px;line-height:1.5;color:var(--ink-2)">
+      ${(r.ingredients || []).map(x => `<li>${esc(x)}</li>`).join('')}
+    </ul>
+    <div class="eyebrow" style="margin:8px 0 4px">Steps</div>
+    <ol style="margin:0 0 14px 18px;font-size:13px;line-height:1.5;color:var(--ink-2)">
+      ${(r.steps || []).map(x => `<li>${esc(x)}</li>`).join('')}
+    </ol>
+    <div style="display:flex;gap:8px">
+      <button type="button" class="btn-soft" id="rsFavBtn">${isFav ? '♥ Saved' : '♡ Save'}</button>
+      <button type="button" class="btn-primary full" id="rsLogBtn">+ Log Meal</button>
+    </div>
+  `);
+  const fb = document.getElementById('rsFavBtn');
+  if(fb) fb.addEventListener('click', () => { toggleFav(r.id); openRecipeSheet(r.id); });
+  const lb = document.getElementById('rsLogBtn');
+  if(lb) lb.addEventListener('click', () => { quickLogRecipe(r.id); closeSheet(); });
+}
+function openProfileSwitcherSheet(){
+  const list = getProfilesMeta();
+  openSheet('Your Data & Backups', 'Profiles & Restore', `
+    <div class="eyebrow" style="margin-bottom:6px">Profiles on this device</div>
+    <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px">
+      ${list.map(p => `<button type="button" class="btn-soft full" data-pswitch="${esc(p.id)}" style="justify-content:space-between;display:flex;align-items:center">
+        <span><b>${esc(p.name || 'Profile')}</b> (${p.country === 'UAE' ? 'UAE (Dubai)' : 'Canada'})</span>
+        <span>${p.id === state.activeProfileId ? '✓ Active' : 'Switch →'}</span>
+      </button>`).join('')}
+    </div>
+    <div class="eyebrow" style="margin-bottom:6px">Restore from Backup / Sync Config</div>
+    <div style="font-size:12px;color:var(--ink-3);margin-bottom:8px;line-height:1.45">Select a Paakshala backup JSON or your Private Sync Config JSON to restore locally.</div>
+    <input type="file" accept=".json,application/json" id="psImportFile" class="input" style="padding:8px;margin-bottom:10px">
+    <button type="button" class="btn-primary full" id="psExportBtn">Download Backup JSON</button>
+  `);
+  document.querySelectorAll('[data-pswitch]').forEach(b => b.addEventListener('click', () => {
+    reloadProfileState(b.dataset.pswitch);
+    closeSheet();
+    renderAll();
+    showToast('Switched profile');
+  }));
+  const expBtn = document.getElementById('psExportBtn');
+  if(expBtn) expBtn.addEventListener('click', () => {
+    if(typeof exportFullBackup === 'function') exportFullBackup();
+    else {
+      const data = JSON.stringify({ profile: state.profile, meals: state.meals, weighIns: state.weighIns, favorites: state.favorites, workoutLogs: state.workoutLogs, customWorkouts: getCustomWorkouts() }, null, 2);
+      const blob = new Blob([data], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'paakshala-backup-' + TODAY_KEY + '.json';
+      a.click();
+    }
+  });
+  const imp = document.getElementById('psImportFile');
+  if(imp) imp.addEventListener('change', e => {
+    const f = e.target.files && e.target.files[0];
+    if(!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try{
+        const cfg = JSON.parse(String(reader.result || '{}'));
+        if(cfg.sheetsSync){
+          state.profile.sheetsConfig = Object.assign({}, state.profile.sheetsConfig || {}, cfg.sheetsSync);
+          if(cfg.profile && cfg.profile.name) state.profile.name = cfg.profile.name;
+          if(cfg.profile && cfg.profile.country) state.profile.country = cfg.profile.country;
+          lsSet('mf_profile', state.profile);
+          setSyncBadge(isSheetSyncEnabled() ? 'Sheets Sync ON' : 'On this phone', isSheetSyncEnabled() ? 'ok' : 'local');
+          showToast('Sync config imported!');
+        } else if(cfg.profile){
+          state.profile = Object.assign({}, DEFAULT_PROFILE, cfg.profile);
+          lsSet('mf_profile', state.profile);
+          if(Array.isArray(cfg.meals)) { state.meals = cfg.meals; saveMeals(); }
+          if(Array.isArray(cfg.weighIns)) { state.weighIns = cfg.weighIns; lsSet('mf_weighins', state.weighIns); }
+          if(Array.isArray(cfg.favorites)) { state.favorites = cfg.favorites; lsSet('mf_favs', state.favorites); }
+          if(cfg.workoutLogs) { state.workoutLogs = cfg.workoutLogs; saveWorkoutDraft(); }
+          if(Array.isArray(cfg.customWorkouts)) saveCustomWorkouts(cfg.customWorkouts);
+          showToast('Backup restored!');
+        }
+        closeSheet();
+        renderAll();
+        if(typeof syncSheets === 'function' && isSheetSyncEnabled()) syncSheets();
+      }catch(err){
+        showToast('Invalid JSON file');
+      }
+    };
+    reader.readAsText(f);
+  });
+}
+
 function openLogWeighInSheet(){
   const latest = (state.weighIns && state.weighIns.length) ? state.weighIns[state.weighIns.length - 1] : {};
   openSheet('Body Metrics', 'Log Weigh-In', `
@@ -1823,6 +1962,7 @@ function openLogWeighInSheet(){
       <button type="submit" class="btn-primary full">Save Weigh-In</button>
     </form>
   `);
+  setTimeout(() => { const wEl = document.getElementById('wiWeight'); if(wEl && typeof wEl.focus === 'function') wEl.focus(); }, 60);
   document.getElementById('wiForm').addEventListener('submit', e => {
     e.preventDefault();
     const w = Number(document.getElementById('wiWeight').value)||0;
@@ -1863,6 +2003,47 @@ function openLogWeighInSheet(){
 
 // 7. RENDER: TODAY TAB
 // ============================================================
+function getTodaysWorkoutSummary(){
+  // 1. Check synced Sheet sessions matching TODAY_KEY
+  const sheetSessions = Array.isArray(state.sheetSessions) ? state.sheetSessions : [];
+  const todaySheet = sheetSessions.filter(s => String(s.date || '').trim() === TODAY_KEY);
+  if(todaySheet.length){
+    const latest = todaySheet[todaySheet.length - 1];
+    return {
+      logged: true,
+      name: latest.split || 'Workout',
+      sub: `${latest.totalSets || 0} sets${latest.totalVolume ? ' · ' + latest.totalVolume + ' lbs' : ''}`
+    };
+  }
+  // 2. Check local workoutLogs for completed sets logged today
+  const logs = (state.workoutLogs && typeof state.workoutLogs === 'object') ? state.workoutLogs : {};
+  const customList = typeof getCustomWorkouts === 'function' ? getCustomWorkouts() : [];
+  const keys = Object.keys(logs);
+  for(let i = 0; i < keys.length; i++){
+    const k = keys[i];
+    const exs = Array.isArray(logs[k]) ? logs[k] : [];
+    let setsDone = 0;
+    let vol = 0;
+    exs.forEach(ex => {
+      (ex.sets || []).forEach(s => {
+        if(s && s.done && (!s.doneDate || s.doneDate === TODAY_KEY)){
+          setsDone++;
+          vol += (Number(s.weight) || 0) * (Number(s.reps) || 0);
+        }
+      });
+    });
+    if(setsDone > 0){
+      let name = k;
+      if(k.startsWith('cw_')){
+        const cid = k.slice(3);
+        const match = customList.find(w => w.id === cid);
+        name = match ? match.name : 'Custom Workout';
+      }
+      return { logged: true, name, sub: `${setsDone} set${setsDone===1?'':'s'} · ${Math.round(vol).toLocaleString()} lbs` };
+    }
+  }
+  return { logged: false, name: 'Yet to be logged', sub: 'Tap to start a session' };
+}
 function renderToday(){
   const t = getTotals(), g = state.profile.targets, rem = getRemaining();
   const sugarColor = t.sug > g.sug ? '#FCA5A5' : t.sug >= g.sug * 0.8 ? '#FCD34D' : '#86EFAC';
@@ -1876,7 +2057,12 @@ function renderToday(){
   const totalDaysCount = histDays.length + (state.meals.length ? 1 : 0);
   const avgCalDisplay = totalDaysCount > 0 ? Math.round((histDays.reduce((a,d)=>a+d.cal,0)+t.cal)/totalDaysCount) : 0;
   const slot = getSuggestedSlot();
-  const bestNext = RECIPES.slice().sort((a,b) => scoreRecipeForNow(b, slot) - scoreRecipeForNow(a, slot))[0];
+  const localRecipes = RECIPES.filter(r => matchesRegion(r));
+  const poolForSuggestions = localRecipes.length ? localRecipes : RECIPES;
+  const topSuggestions = poolForSuggestions.slice().sort((a,b) => scoreRecipeForNow(b, slot) - scoreRecipeForNow(a, slot)).slice(0, 3);
+  const bestNext = topSuggestions[0];
+  const todayWorkout = getTodaysWorkoutSummary();
+  const totalLoggedMeals = (state.meals || []).length + (state.history || []).length;
   const h = new Date().getHours();
   const greet = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
 
@@ -1954,40 +2140,35 @@ function renderToday(){
       </button>
       <button class="stat-card" data-jump="train">
         <span class="eyebrow">Today’s Workout</span>
-        <span class="stat-val" style="color:var(--forest)">${esc(state.trainSplit)} Day</span>
-        <span class="stat-sub">${state.profile.workoutPlan && state.profile.workoutPlan.splitName ? esc(state.profile.workoutPlan.splitName) : 'Tap to start training'}</span>
+        <span class="stat-val" style="color:${todayWorkout.logged ? 'var(--forest)' : 'var(--ink-3)'};font-size:${todayWorkout.logged ? '16px' : '14px'}">${esc(todayWorkout.name)}</span>
+        <span class="stat-sub">${esc(todayWorkout.sub)}</span>
       </button>
     </div>
 
-    ${((state.meals || []).length + (state.history || []).length) === 0 ? `
-    <div class="card" style="padding:16px 14px;text-align:center">
-      <div class="eyebrow" style="color:var(--sage);margin-bottom:4px">Meal Suggestions</div>
-      <div style="font-size:13.5px;color:var(--ink-2);line-height:1.45;margin-bottom:12px">Log a few meals and Paakshala will start suggesting favorites that fit your goals.</div>
-      <button class="btn-primary btn-sm" data-jump="food" style="padding:9px 16px;border-radius:12px">Explore Food →</button>
-    </div>
-    ` : `
     <div class="card" style="padding:12px">
       <div class="card-h" style="margin-bottom:8px">
         <div>
-          <span class="eyebrow" style="color:var(--terra)">Based on your history · ${esc(slot)}</span>
-          <div style="font-weight:800;font-size:13px;color:var(--ink)">What to Eat Next</div>
+          <span class="eyebrow" style="color:${totalLoggedMeals === 0 ? 'var(--sage)' : 'var(--terra)'}">${totalLoggedMeals === 0 ? 'Ideas to try' : 'Based on your history'} · ${esc(slot)}</span>
+          <div style="font-weight:800;font-size:13.5px;color:var(--ink)">${totalLoggedMeals === 0 ? 'Suggested for you' : 'What to Eat Next'}</div>
         </div>
-        <button class="btn-soft btn-sm" data-jump="food">Browse Ideas</button>
+        <button class="btn-soft btn-sm" data-jump="food">Browse All</button>
       </div>
-      <div class="next-card" style="margin:0;box-shadow:none;border:none;padding:0">
-        <div class="next-thumb">${recipeArtSVG(bestNext)}</div>
-        <div class="next-body">
-          <div class="pill sage" style="font-size:9.5px;padding:2px 7px">★ ${getTasteOverlap(bestNext).length || 1} match${(getTasteOverlap(bestNext).length||1)===1?'':'es'}</div>
-          <div class="next-title">${esc(bestNext.title)}</div>
-          <div class="next-macros">${bestNext.cal} kcal · ${bestNext.pro}g P · ${bestNext.fib}g Fib · <span style="color:${bestNext.sug<=4?'var(--sage)':'var(--terra)'}">${bestNext.sug}g Sugar</span></div>
-          <div style="display:flex;gap:6px;margin-top:8px">
-            <button class="btn-primary btn-sm" data-open-recipe="${bestNext.id}">View</button>
-            <button class="btn-soft btn-sm" data-log-recipe="${bestNext.id}">+ Log</button>
+      <div class="sug-mini-list">
+        ${topSuggestions.map(r => `
+          <div class="sug-mini-row">
+            <div class="sug-mini-thumb">${recipeArtSVG(r)}</div>
+            <div style="min-width:0;flex:1">
+              <div class="next-title" style="font-size:13px">${esc(r.title)}</div>
+              <div class="next-macros">${r.cal} kcal · ${r.pro}g P · ${r.fib}g Fib · <span style="color:${r.sug<=4?'var(--sage)':'var(--terra)'}">${r.sug}g Sug</span></div>
+              <div style="display:flex;gap:6px;margin-top:5px">
+                <button class="btn-primary btn-sm" data-open-recipe="${r.id}">View</button>
+                <button class="btn-soft btn-sm" data-log-recipe="${r.id}">+ Log</button>
+              </div>
+            </div>
           </div>
-        </div>
+        `).join('')}
       </div>
     </div>
-    `}
 
     <div class="card">
       <div class="card-h">
@@ -3266,6 +3447,14 @@ function renderTrain(){
               ${ex.swaps.map(sw => `<option value="${esc(sw)}" ${sw===ex.activeName?'selected':''}>${sw===ex.primaryName?'Primary: ':'Swap: '}${esc(sw)}</option>`).join('')}
             </select>
           ` : ''}
+          <div class="set-count-row">
+            <span class="muted" style="font-size:11px;font-weight:700">Sets (${ex.sets.length})</span>
+            <div class="set-count-ctrl">
+              <button type="button" data-setcnt="${ei},-1" aria-label="Remove set">−</button>
+              <span>${ex.sets.length}</span>
+              <button type="button" data-setcnt="${ei},1" aria-label="Add set">+</button>
+            </div>
+          </div>
           <div style="display:grid;grid-template-columns:24px 1fr 1fr 56px 32px;gap:5px;font-size:9.5px;font-weight:800;color:var(--ink-3);text-align:center;margin-bottom:2px">
             <span>#</span><span>LBS</span><span>REPS</span><span>RIR</span><span>✓</span>
           </div>
@@ -3276,12 +3465,12 @@ function renderTrain(){
               <div class="set-num">${s.num}${isPR?'<span class="pr-chip">PR</span>':''}</div>
               <div class="stepper">
                 <button data-step="${ei},${si},weight,-2.5">−</button>
-                <input type="number" step="2.5" value="${s.weight}" data-val="${ei},${si},weight">
+                <input type="text" inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*" value="${s.weight}" data-val="${ei},${si},weight" aria-label="Weight in pounds">
                 <button data-step="${ei},${si},weight,2.5">+</button>
               </div>
               <div class="stepper">
                 <button data-step="${ei},${si},reps,-1">−</button>
-                <input type="number" step="1" value="${s.reps}" data-val="${ei},${si},reps">
+                <input type="text" inputmode="numeric" pattern="[0-9]*" value="${s.reps}" data-val="${ei},${si},reps" aria-label="Reps">
                 <button data-step="${ei},${si},reps,1">+</button>
               </div>
               <select class="rir-sel" data-rir="${ei},${si}">
@@ -3290,6 +3479,7 @@ function renderTrain(){
               <button class="set-done ${s.done?'checked':''}" data-done="${ei},${si}" aria-label="Mark set complete">✓</button>
             </div>`;
           }).join('')}
+          ${ex.sets.length < 10 ? `<button type="button" class="add-set-btn" data-setcnt="${ei},1">+ Add set</button>` : ''}
         </div>`;
       }).join('')}
 
@@ -3336,10 +3526,25 @@ function renderTrain(){
     state.workoutLogs[activeKey][Number(ei)].sets[Number(si)].rir = Number(sel.value);
     saveWorkoutDraft();
   }));
+  el.querySelectorAll('[data-setcnt]').forEach(b => b.addEventListener('click', () => {
+    const [eiStr, deltaStr] = b.dataset.setcnt.split(',');
+    const ex = state.workoutLogs[activeKey][Number(eiStr)];
+    const delta = Number(deltaStr);
+    if(!ex || !Array.isArray(ex.sets)) return;
+    if(delta > 0 && ex.sets.length < 10){
+      const last = ex.sets[ex.sets.length - 1] || { weight: 0, reps: 10, rir: 2 };
+      ex.sets.push({ num: ex.sets.length + 1, weight: last.weight, reps: last.reps, rir: last.rir, done: false });
+    } else if(delta < 0 && ex.sets.length > 1){
+      ex.sets.pop();
+    }
+    ex.sets.forEach((s, idx) => { s.num = idx + 1; });
+    saveWorkoutDraft(); renderTrain();
+  }));
   el.querySelectorAll('[data-done]').forEach(b => b.addEventListener('click', () => {
     const [ei, si] = b.dataset.done.split(',');
     const s = state.workoutLogs[activeKey][Number(ei)].sets[Number(si)];
     s.done = !s.done;
+    s.doneDate = s.done ? TODAY_KEY : '';
     saveWorkoutDraft(); renderTrain();
   }));
   const saveBtn = el.querySelector('#saveWorkoutBtn');
