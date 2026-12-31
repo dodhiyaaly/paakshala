@@ -847,6 +847,15 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .set-count-row { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:6px 0 6px; padding:0 1px; }
 .set-count-ctrl { display:inline-flex; align-items:center; gap:6px; background:#F4F2ED; border:1px solid var(--line); border-radius:999px; padding:2px 6px; font-size:11px; font-weight:700; color:var(--ink-2); }
 .set-count-ctrl button { width:22px; height:22px; border-radius:50%; background:#fff; border:1px solid var(--line); font-weight:800; font-size:13px; color:var(--ink); display:inline-flex; align-items:center; justify-content:center; cursor:pointer; }
+.ex-saved-pill{font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;display:inline-flex;align-items:center;gap:3px}
+.ex-saved-pill.saved{background:rgba(46,107,62,0.12);color:var(--sage)}
+.ex-saved-pill.edited{background:rgba(197,139,43,0.15);color:#9A6B16}
+.ex-actions-row{display:flex;gap:8px;align-items:center;margin-top:8px}
+.ex-save-btn{flex:1;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:#FAF8F5;color:var(--ink);font-size:11.5px;font-weight:800;cursor:pointer}
+.ex-save-btn.saved{background:rgba(46,107,62,0.10);color:var(--sage);border-color:rgba(46,107,62,0.28)}
+.ex-save-btn.edited{background:rgba(197,139,43,0.14);color:#9A6B16;border-color:rgba(197,139,43,0.35)}
+.inc-toggle-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;background:#FAF8F5;border:1px solid var(--line);border-radius:12px;margin-bottom:10px;font-size:11.5px;font-weight:700;color:var(--ink-2)}
+.inc-toggle-row input[type="checkbox"]{accent-color:var(--sage);width:15px;height:15px;cursor:pointer}
 .add-set-btn { width:100%; margin-top:6px; padding:6px 10px; border-radius:10px; border:1px dashed var(--line); background:#FAF8F5; font-size:11.5px; font-weight:700; color:var(--sage); cursor:pointer; }
 .sug-mini-list { display:flex; flex-direction:column; gap:10px; }
 .sug-mini-row { display:flex; gap:10px; align-items:center; padding-top:8px; border-top:1px solid var(--line); }
@@ -1115,7 +1124,7 @@ const SHEETS = { dec21: '', dec28: '', workout: '', rollup: '' };
 const APPS_SCRIPT_URL = '';
 
 // All 56 exercises verbatim from Strength & Movement — Workout Tracker (16 Primary + 40 Swap)
-const EXERCISE_LIBRARY = [{"split":"Push","name":"Incline Dumbbell Press","primary":"Upper Chest","secondary":"Front Delts","sets":3,"reps":"8-12","rest":90,"rule":"Hit 12 reps cleanly on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=8fXfwG4ftaQ","swaps":["Flat Dumbbell Bench Press","Incline Dumbbell Squeeze Press","Machine Chest Press","Low-to-High Cable Fly"],"type":"Primary"},{"split":"Push","name":"Machine Chest Press","primary":"Mid Chest","secondary":"Triceps","sets":3,"reps":"8-12","rest":90,"rule":"Hit 12 reps cleanly on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=Qu7-ceCvq7w","swaps":["Flat Dumbbell Bench Press","Cable Chest Press","Push-Ups"],"type":"Primary"},{"split":"Push","name":"Seated Dumbbell Shoulder Press","primary":"Shoulders","secondary":"Triceps","sets":3,"reps":"8-12","rest":90,"rule":"Hit 12 reps cleanly on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=k6tzKisR3NY","swaps":["Arnold Dumbbell Press","Standing Dumbbell Overhead Press","Single-Arm Cable Shoulder Press"],"type":"Primary"},{"split":"Push","name":"Dumbbell Lateral Raises","primary":"Side Delts","secondary":"Upper Traps","sets":3,"reps":"12-15","rest":60,"rule":"Hit 15 reps cleanly on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=Kl3LEzQ5Zqs","swaps":["Cable Lateral Raise","Seated Dumbbell Lateral Raise","Leaning Dumbbell Lateral Raise"],"type":"Primary"},{"split":"Push","name":"Cable Rope Tricep Pushdowns","primary":"Triceps","secondary":"Forearms","sets":3,"reps":"12-15","rest":60,"rule":"Hit 15 reps cleanly on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=NvZKjiZ8NYc","swaps":["Cable Straight-Bar Tricep Pushdown","Overhead Cable Rope Tricep Extension","Seated Dumbbell Overhead Tricep Extension"],"type":"Primary"},{"split":"Pull","name":"Lat Pulldown","primary":"Lats","secondary":"Upper Back / Biceps","sets":3,"reps":"8-12","rest":90,"rule":"Hit 12 reps cleanly on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=bNmvKpJSWKM","swaps":["Close-Grip Neutral Lat Pulldown","Single-Arm Cable Lat Pulldown","Straight-Arm Cable Pulldown"],"type":"Primary"},{"split":"Pull","name":"One-Arm Dumbbell Row","primary":"Lats","secondary":"Mid-Back / Biceps","sets":3,"reps":"8-12 / side","rest":75,"rule":"Hit 12 reps cleanly per side on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=WkFX6_GxAs8","swaps":["Chest-Supported Incline Dumbbell Row","Single-Arm Seated Cable Row","Bent-Over Dumbbell Row"],"type":"Primary"},{"split":"Pull","name":"Seated Cable Row","primary":"Mid-Back","secondary":"Rhomboids / Biceps","sets":3,"reps":"10-12","rest":90,"rule":"Hit 12 reps cleanly on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=qD1WZ5pSuvk","swaps":["Chest-Supported Incline Dumbbell Row","Wide-Grip Seated Cable Row","One-Arm Dumbbell Row"],"type":"Primary"},{"split":"Pull","name":"Cable Rope Face Pulls","primary":"Rear Delts","secondary":"Posture / Rotator Cuff","sets":3,"reps":"12-15","rest":60,"rule":"Hit 15 reps cleanly on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=IeOqdw9WI90","swaps":["Incline Dumbbell Rear Delt Fly","Bent-Over Dumbbell Reverse Fly","High Cable Rope Row"],"type":"Primary"},{"split":"Pull","name":"Dumbbell Bicep Curls","primary":"Biceps","secondary":"Forearms","sets":3,"reps":"10-12","rest":60,"rule":"Hit 12 reps cleanly on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=MKWBV29S6c0","swaps":["Dumbbell Hammer Curls","Incline Dumbbell Curls","Cable Straight-Bar Bicep Curl"],"type":"Primary"},{"split":"Legs & Core","name":"Seated Leg Press","primary":"Quads","secondary":"Glutes","sets":3,"reps":"10-12","rest":90,"rule":"Hit 12 reps cleanly on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=EotSw18oR9w","swaps":["Dumbbell Goblet Squat","Dumbbell Split Squat","Dumbbell Reverse Lunges"],"type":"Primary"},{"split":"Legs & Core","name":"Dumbbell Romanian Deadlift (RDL)","primary":"Hamstrings","secondary":"Glutes / Lower Back","sets":3,"reps":"10-12","rest":90,"rule":"Hit 12 reps cleanly on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=hu3jRvTc_po","swaps":["Single-Leg Dumbbell RDL","Cable Pull-Through","Dumbbell Glute Bridge"],"type":"Primary"},{"split":"Legs & Core","name":"Dumbbell Goblet Squat","primary":"Quads","secondary":"Glutes / Core","sets":3,"reps":"10-12","rest":90,"rule":"Hit 12 reps cleanly on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=lRYBbchqxtI","swaps":["Seated Leg Press","Dumbbell Step-Ups (Bench)","Dumbbell Split Squat"],"type":"Primary"},{"split":"Legs & Core","name":"Seated Leg Extension","primary":"Quads","secondary":"Hip Flexors","sets":3,"reps":"12-15","rest":60,"rule":"Hit 15 reps cleanly on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=iQ92TuvBqRo","swaps":["Dumbbell Goblet Squat","Dumbbell Reverse Lunges","Single-Leg Press"],"type":"Primary"},{"split":"Legs & Core","name":"Leg Press Calf Raises","primary":"Calves","secondary":"Soleus","sets":3,"reps":"12-15","rest":60,"rule":"Hit 15 reps cleanly on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=-pktcXXJo7A","swaps":["Standing Dumbbell Calf Raises","Seated Dumbbell Calf Raises","Single-Leg Bodyweight Calf Raise"],"type":"Primary"},{"split":"Legs & Core","name":"Forearm Plank","primary":"Core","secondary":"Shoulders / Glutes","sets":3,"reps":"45-60 sec","rest":60,"rule":"Hold 60 sec cleanly on all 3 sets then add duration or weight","url":"https://www.youtube.com/watch?v=xe2MXatLTUw","swaps":["Dead Bug","Cable Kneeling Crunch","Side Plank"],"type":"Primary"},{"split":"Push","name":"Flat Dumbbell Bench Press","primary":"Mid Chest","secondary":"","sets":3,"reps":"8-12","rest":90,"rule":"Hit top of rep range cleanly on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=VmB1G1K7v94","swaps":["Swaps for: Incline Dumbbell Press","Machine Chest Press"],"type":"Alternative"},{"split":"Push","name":"Incline Dumbbell Squeeze Press","primary":"Upper Chest","secondary":"","sets":3,"reps":"10-12","rest":90,"rule":"Hit top of rep range cleanly on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=8fXfwG4ftaQ","swaps":["Swaps for: Incline Dumbbell Press"],"type":"Alternative"},{"split":"Push","name":"Low-to-High Cable Fly","primary":"Upper Chest","secondary":"","sets":3,"reps":"12-15","rest":60,"rule":"Hit top of rep range cleanly on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=Iwe6AmxVf7o","swaps":["Swaps for: Incline Dumbbell Press"],"type":"Alternative"},{"split":"Push","name":"Cable Chest Press","primary":"Mid Chest","secondary":"","sets":3,"reps":"10-12","rest":75,"rule":"Hit top of rep range cleanly on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=Qu7-ceCvq7w","swaps":["Swaps for: Machine Chest Press"],"type":"Alternative"},{"split":"Push","name":"Push-Ups","primary":"Mid Chest","secondary":"","sets":3,"reps":"10-15","rest":60,"rule":"Hit top of rep range cleanly on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=IODxDxX7oi4","swaps":["Swaps for: Machine Chest Press"],"type":"Alternative"},{"split":"Push","name":"Arnold Dumbbell Press","primary":"Shoulders","secondary":"","sets":3,"reps":"8-12","rest":90,"rule":"Hit top of rep range cleanly on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=6Z15_WdXmVw","swaps":["Swaps for: Seated Dumbbell Shoulder Press"],"type":"Alternative"},{"split":"Push","name":"Standing Dumbbell Overhead Press","primary":"Shoulders","secondary":"","sets":3,"reps":"8-12","rest":90,"rule":"Hit top of rep range cleanly on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=k6tzKisR3NY","swaps":["Swaps for: Seated Dumbbell Shoulder Press"],"type":"Alternative"},{"split":"Push","name":"Single-Arm Cable Shoulder Press","primary":"Shoulders","secondary":"","sets":3,"reps":"10-12 / side","rest":75,"rule":"Hit top of rep range cleanly per side on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=k6tzKisR3NY","swaps":["Swaps for: Seated Dumbbell Shoulder Press"],"type":"Alternative"},{"split":"Push","name":"Cable Lateral Raise","primary":"Side Delts","secondary":"","sets":3,"reps":"12-15 / side","rest":60,"rule":"Hit top of rep range cleanly per side on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=Kl3LEzQ5Zqs","swaps":["Swaps for: Dumbbell Lateral Raises"],"type":"Alternative"},{"split":"Push","name":"Seated Dumbbell Lateral Raise","primary":"Side Delts","secondary":"","sets":3,"reps":"12-15","rest":60,"rule":"Hit top of rep range cleanly on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=Kl3LEzQ5Zqs","swaps":["Swaps for: Dumbbell Lateral Raises"],"type":"Alternative"},{"split":"Push","name":"Leaning Dumbbell Lateral Raise","primary":"Side Delts","secondary":"","sets":3,"reps":"12-15 / side","rest":60,"rule":"Hit top of rep range cleanly per side on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=Kl3LEzQ5Zqs","swaps":["Swaps for: Dumbbell Lateral Raises"],"type":"Alternative"},{"split":"Push","name":"Cable Straight-Bar Tricep Pushdown","primary":"Triceps","secondary":"","sets":3,"reps":"10-12","rest":60,"rule":"Hit top of rep range cleanly on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=NvZKjiZ8NYc","swaps":["Swaps for: Cable Rope Tricep Pushdowns"],"type":"Alternative"},{"split":"Push","name":"Overhead Cable Rope Tricep Extension","primary":"Triceps","secondary":"","sets":3,"reps":"12-15","rest":60,"rule":"Hit top of rep range cleanly on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=NvZKjiZ8NYc","swaps":["Swaps for: Cable Rope Tricep Pushdowns"],"type":"Alternative"},{"split":"Push","name":"Seated Dumbbell Overhead Tricep Extension","primary":"Triceps","secondary":"","sets":3,"reps":"10-12","rest":60,"rule":"Hit top of rep range cleanly on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=NvZKjiZ8NYc","swaps":["Swaps for: Cable Rope Tricep Pushdowns"],"type":"Alternative"},{"split":"Pull","name":"Close-Grip Neutral Lat Pulldown","primary":"Lats","secondary":"","sets":3,"reps":"8-12","rest":90,"rule":"Hit top of rep range cleanly on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=bNmvKpJSWKM","swaps":["Swaps for: Lat Pulldown"],"type":"Alternative"},{"split":"Pull","name":"Single-Arm Cable Lat Pulldown","primary":"Lats","secondary":"","sets":3,"reps":"10-12 / side","rest":75,"rule":"Hit top of rep range cleanly per side on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=bNmvKpJSWKM","swaps":["Swaps for: Lat Pulldown"],"type":"Alternative"},{"split":"Pull","name":"Straight-Arm Cable Pulldown","primary":"Lats","secondary":"","sets":3,"reps":"12-15","rest":60,"rule":"Hit top of rep range cleanly on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=bNmvKpJSWKM","swaps":["Swaps for: Lat Pulldown"],"type":"Alternative"},{"split":"Pull","name":"Chest-Supported Incline Dumbbell Row","primary":"Mid-Back","secondary":"","sets":3,"reps":"10-12","rest":75,"rule":"Hit top of rep range cleanly on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=WkFX6_GxAs8","swaps":["Swaps for: One-Arm Dumbbell Row","Seated Cable Row"],"type":"Alternative"},{"split":"Pull","name":"Single-Arm Seated Cable Row","primary":"Lats","secondary":"","sets":3,"reps":"10-12 / side","rest":75,"rule":"Hit top of rep range cleanly per side on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=qD1WZ5pSuvk","swaps":["Swaps for: One-Arm Dumbbell Row"],"type":"Alternative"},{"split":"Pull","name":"Bent-Over Dumbbell Row","primary":"Lats","secondary":"","sets":3,"reps":"8-12","rest":90,"rule":"Hit top of rep range cleanly on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=WkFX6_GxAs8","swaps":["Swaps for: One-Arm Dumbbell Row"],"type":"Alternative"},{"split":"Pull","name":"Wide-Grip Seated Cable Row","primary":"Upper Back","secondary":"","sets":3,"reps":"10-12","rest":90,"rule":"Hit top of rep range cleanly on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=qD1WZ5pSuvk","swaps":["Swaps for: Seated Cable Row"],"type":"Alternative"},{"split":"Pull","name":"Incline Dumbbell Rear Delt Fly","primary":"Rear Delts","secondary":"","sets":3,"reps":"12-15","rest":60,"rule":"Hit top of rep range cleanly on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=IeOqdw9WI90","swaps":["Swaps for: Cable Rope Face Pulls"],"type":"Alternative"},{"split":"Pull","name":"Bent-Over Dumbbell Reverse Fly","primary":"Rear Delts","secondary":"","sets":3,"reps":"12-15","rest":60,"rule":"Hit top of rep range cleanly on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=IeOqdw9WI90","swaps":["Swaps for: Cable Rope Face Pulls"],"type":"Alternative"},{"split":"Pull","name":"High Cable Rope Row","primary":"Rear Delts","secondary":"","sets":3,"reps":"12-15","rest":60,"rule":"Hit top of rep range cleanly on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=IeOqdw9WI90","swaps":["Swaps for: Cable Rope Face Pulls"],"type":"Alternative"},{"split":"Pull","name":"Dumbbell Hammer Curls","primary":"Biceps","secondary":"","sets":3,"reps":"10-12","rest":60,"rule":"Hit top of rep range cleanly on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=MKWBV29S6c0","swaps":["Swaps for: Dumbbell Bicep Curls"],"type":"Alternative"},{"split":"Pull","name":"Incline Dumbbell Curls","primary":"Biceps","secondary":"","sets":3,"reps":"10-12","rest":60,"rule":"Hit top of rep range cleanly on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=MKWBV29S6c0","swaps":["Swaps for: Dumbbell Bicep Curls"],"type":"Alternative"},{"split":"Pull","name":"Cable Straight-Bar Bicep Curl","primary":"Biceps","secondary":"","sets":3,"reps":"10-12","rest":60,"rule":"Hit top of rep range cleanly on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=MKWBV29S6c0","swaps":["Swaps for: Dumbbell Bicep Curls"],"type":"Alternative"},{"split":"Legs & Core","name":"Dumbbell Split Squat","primary":"Quads","secondary":"","sets":3,"reps":"8-12 / side","rest":90,"rule":"Hit top of rep range cleanly per side on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=lRYBbchqxtI","swaps":["Swaps for: Seated Leg Press","Dumbbell Goblet Squat"],"type":"Alternative"},{"split":"Legs & Core","name":"Dumbbell Reverse Lunges","primary":"Quads","secondary":"","sets":3,"reps":"10-12 / side","rest":75,"rule":"Hit top of rep range cleanly per side on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=lRYBbchqxtI","swaps":["Swaps for: Seated Leg Press","Seated Leg Extension"],"type":"Alternative"},{"split":"Legs & Core","name":"Single-Leg Dumbbell RDL","primary":"Hamstrings","secondary":"","sets":3,"reps":"10-12 / side","rest":75,"rule":"Hit top of rep range cleanly per side on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=hu3jRvTc_po","swaps":["Swaps for: Dumbbell Romanian Deadlift (RDL)"],"type":"Alternative"},{"split":"Legs & Core","name":"Cable Pull-Through","primary":"Hamstrings","secondary":"","sets":3,"reps":"12-15","rest":75,"rule":"Hit top of rep range cleanly on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=hu3jRvTc_po","swaps":["Swaps for: Dumbbell Romanian Deadlift (RDL)"],"type":"Alternative"},{"split":"Legs & Core","name":"Dumbbell Glute Bridge","primary":"Glutes / Hamstrings","secondary":"","sets":3,"reps":"12-15","rest":60,"rule":"Hit top of rep range cleanly on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=hu3jRvTc_po","swaps":["Swaps for: Dumbbell Romanian Deadlift (RDL)"],"type":"Alternative"},{"split":"Legs & Core","name":"Dumbbell Step-Ups (Bench)","primary":"Quads","secondary":"","sets":3,"reps":"10-12 / side","rest":75,"rule":"Hit top of rep range cleanly per side on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=lRYBbchqxtI","swaps":["Swaps for: Dumbbell Goblet Squat"],"type":"Alternative"},{"split":"Legs & Core","name":"Single-Leg Press","primary":"Quads","secondary":"","sets":3,"reps":"10-12 / side","rest":75,"rule":"Hit top of rep range cleanly per side on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=EotSw18oR9w","swaps":["Swaps for: Seated Leg Extension"],"type":"Alternative"},{"split":"Legs & Core","name":"Standing Dumbbell Calf Raises","primary":"Calves","secondary":"","sets":3,"reps":"12-15","rest":60,"rule":"Hit top of rep range cleanly on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=-pktcXXJo7A","swaps":["Swaps for: Leg Press Calf Raises"],"type":"Alternative"},{"split":"Legs & Core","name":"Seated Dumbbell Calf Raises","primary":"Calves","secondary":"","sets":3,"reps":"15-20","rest":60,"rule":"Hit top of rep range cleanly on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=-pktcXXJo7A","swaps":["Swaps for: Leg Press Calf Raises"],"type":"Alternative"},{"split":"Legs & Core","name":"Single-Leg Bodyweight Calf Raise","primary":"Calves","secondary":"","sets":3,"reps":"12-15 / side","rest":45,"rule":"Hit top of rep range cleanly per side on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=-pktcXXJo7A","swaps":["Swaps for: Leg Press Calf Raises"],"type":"Alternative"},{"split":"Legs & Core","name":"Dead Bug","primary":"Core","secondary":"","sets":3,"reps":"10-12 / side","rest":60,"rule":"Hit top of rep range cleanly per side on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=xe2MXatLTUw","swaps":["Swaps for: Forearm Plank"],"type":"Alternative"},{"split":"Legs & Core","name":"Cable Kneeling Crunch","primary":"Core","secondary":"","sets":3,"reps":"12-15","rest":60,"rule":"Hit top of rep range cleanly on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=xe2MXatLTUw","swaps":["Swaps for: Forearm Plank"],"type":"Alternative"},{"split":"Legs & Core","name":"Side Plank","primary":"Core","secondary":"","sets":3,"reps":"30-45 sec / side","rest":45,"rule":"Hit top of rep range cleanly per side on all 3 sets then increase weight","url":"https://www.youtube.com/watch?v=xe2MXatLTUw","swaps":["Swaps for: Forearm Plank"],"type":"Alternative"}];
+const EXERCISE_LIBRARY = [{"split": "Push", "name": "Incline Dumbbell Press", "primary": "Upper Chest", "secondary": "Front Delts", "sets": 3, "reps": "8-12", "rest": 90, "rule": "Hit 12 reps cleanly on all 3 sets then increase weight", "url": "https://www.youtube.com/watch?v=8fXfwG4ftaQ", "swaps": ["Flat Dumbbell Bench Press", "Incline Dumbbell Squeeze Press", "Machine Chest Press", "Low-to-High Cable Fly"], "type": "Primary"}, {"split": "Push", "name": "Machine Chest Press", "primary": "Mid Chest", "secondary": "Triceps", "sets": 3, "reps": "8-12", "rest": 90, "rule": "Hit 12 reps cleanly on all 3 sets then increase weight", "url": "https://www.youtube.com/watch?v=Qu7-ceCvq7w", "swaps": ["Flat Dumbbell Bench Press", "Cable Chest Press", "Push-Ups"], "type": "Primary"}, {"split": "Push", "name": "Seated Dumbbell Shoulder Press", "primary": "Shoulders", "secondary": "Triceps", "sets": 3, "reps": "8-12", "rest": 90, "rule": "Hit 12 reps cleanly on all 3 sets then increase weight", "url": "https://www.youtube.com/watch?v=k6tzKisR3NY", "swaps": ["Arnold Dumbbell Press", "Standing Dumbbell Overhead Press", "Single-Arm Cable Shoulder Press"], "type": "Primary"}, {"split": "Push", "name": "Dumbbell Lateral Raises", "primary": "Side Delts", "secondary": "Upper Traps", "sets": 3, "reps": "12-15", "rest": 60, "rule": "Hit 15 reps cleanly on all 3 sets then increase weight", "url": "https://www.youtube.com/watch?v=Kl3LEzQ5Zqs", "swaps": ["Cable Lateral Raise", "Seated Dumbbell Lateral Raise", "Leaning Dumbbell Lateral Raise"], "type": "Primary"}, {"split": "Push", "name": "Cable Rope Tricep Pushdowns", "primary": "Triceps", "secondary": "Forearms", "sets": 3, "reps": "12-15", "rest": 60, "rule": "Hit 15 reps cleanly on all 3 sets then increase weight", "url": "https://www.youtube.com/watch?v=NvZKjiZ8NYc", "swaps": ["Cable Straight-Bar Tricep Pushdown", "Overhead Cable Rope Tricep Extension", "Seated Dumbbell Overhead Tricep Extension"], "type": "Primary"}, {"split": "Pull", "name": "Lat Pulldown", "primary": "Lats", "secondary": "Upper Back / Biceps", "sets": 3, "reps": "8-12", "rest": 90, "rule": "Hit 12 reps cleanly on all 3 sets then increase weight", "url": "https://www.youtube.com/watch?v=bNmvKpJSWKM", "swaps": ["Close-Grip Neutral Lat Pulldown", "Single-Arm Cable Lat Pulldown", "Straight-Arm Cable Pulldown"], "type": "Primary"}, {"split": "Pull", "name": "One-Arm Dumbbell Row", "primary": "Lats", "secondary": "Mid-Back / Biceps", "sets": 3, "reps": "8-12 / side", "rest": 75, "rule": "Hit 12 reps cleanly per side on all 3 sets then increase weight", "url": "https://www.youtube.com/watch?v=WkFX6_GxAs8", "swaps": ["Chest-Supported Incline Dumbbell Row", "Single-Arm Seated Cable Row", "Bent-Over Dumbbell Row"], "type": "Primary"}, {"split": "Pull", "name": "Seated Cable Row", "primary": "Mid-Back", "secondary": "Rhomboids / Biceps", "sets": 3, "reps": "10-12", "rest": 90, "rule": "Hit 12 reps cleanly on all 3 sets then increase weight", "url": "https://www.youtube.com/watch?v=qD1WZ5pSuvk", "swaps": ["Chest-Supported Incline Dumbbell Row", "Wide-Grip Seated Cable Row", "One-Arm Dumbbell Row"], "type": "Primary"}, {"split": "Pull", "name": "Cable Rope Face Pulls", "primary": "Rear Delts", "secondary": "Posture / Rotator Cuff", "sets": 3, "reps": "12-15", "rest": 60, "rule": "Hit 15 reps cleanly on all 3 sets then increase weight", "url": "https://www.youtube.com/watch?v=IeOqdw9WI90", "swaps": ["Incline Dumbbell Rear Delt Fly", "Bent-Over Dumbbell Reverse Fly", "High Cable Rope Row"], "type": "Primary"}, {"split": "Pull", "name": "Dumbbell Bicep Curls", "primary": "Biceps", "secondary": "Forearms", "sets": 3, "reps": "10-12", "rest": 60, "rule": "Hit 12 reps cleanly on all 3 sets then increase weight", "url": "https://www.youtube.com/watch?v=MKWBV29S6c0", "swaps": ["Dumbbell Hammer Curls", "Incline Dumbbell Curls", "Cable Straight-Bar Bicep Curl"], "type": "Primary"}, {"split": "Legs & Core", "name": "Seated Leg Press", "primary": "Quads", "secondary": "Glutes", "sets": 3, "reps": "10-12", "rest": 90, "rule": "Hit 12 reps cleanly on all 3 sets then increase weight", "url": "https://www.youtube.com/watch?v=EotSw18oR9w", "swaps": ["Dumbbell Goblet Squat", "Dumbbell Split Squat", "Dumbbell Reverse Lunges"], "type": "Primary"}, {"split": "Legs & Core", "name": "Dumbbell Romanian Deadlift (RDL)", "primary": "Hamstrings", "secondary": "Glutes / Lower Back", "sets": 3, "reps": "10-12", "rest": 90, "rule": "Hit 12 reps cleanly on all 3 sets then increase weight", "url": "https://www.youtube.com/watch?v=hu3jRvTc_po", "swaps": ["Single-Leg Dumbbell RDL", "Cable Pull-Through", "Dumbbell Glute Bridge"], "type": "Primary"}, {"split": "Legs & Core", "name": "Dumbbell Goblet Squat", "primary": "Quads", "secondary": "Glutes / Core", "sets": 3, "reps": "10-12", "rest": 90, "rule": "Hit 12 reps cleanly on all 3 sets then increase weight", "url": "https://www.youtube.com/watch?v=lRYBbchqxtI", "swaps": ["Seated Leg Press", "Dumbbell Step-Ups (Bench)", "Dumbbell Split Squat"], "type": "Primary"}, {"split": "Legs & Core", "name": "Seated Leg Extension", "primary": "Quads", "secondary": "Hip Flexors", "sets": 3, "reps": "12-15", "rest": 60, "rule": "Hit 15 reps cleanly on all 3 sets then increase weight", "url": "https://www.youtube.com/watch?v=iQ92TuvBqRo", "swaps": ["Dumbbell Goblet Squat", "Dumbbell Reverse Lunges", "Single-Leg Press"], "type": "Primary"}, {"split": "Legs & Core", "name": "Leg Press Calf Raises", "primary": "Calves", "secondary": "Soleus", "sets": 3, "reps": "12-15", "rest": 60, "rule": "Hit 15 reps cleanly on all 3 sets then increase weight", "url": "https://www.youtube.com/watch?v=-pktcXXJo7A", "swaps": ["Standing Dumbbell Calf Raises", "Seated Dumbbell Calf Raises", "Single-Leg Bodyweight Calf Raise"], "type": "Primary"}, {"split": "Legs & Core", "name": "Forearm Plank", "primary": "Core", "secondary": "Shoulders / Glutes", "sets": 3, "reps": "45-60 sec", "rest": 60, "rule": "Hold 60 sec cleanly on all 3 sets then add duration or weight", "url": "https://www.youtube.com/watch?v=xe2MXatLTUw", "swaps": ["Dead Bug", "Cable Kneeling Crunch", "Side Plank"], "type": "Primary"}, {"split": "Push", "name": "Flat Dumbbell Bench Press", "primary": "Mid Chest", "secondary": "", "sets": 3, "reps": "8-12", "rest": 90, "rule": "Hit top of rep range cleanly on all 3 sets then increase weight", "url": "https://www.youtube.com/watch?v=VmB1G1K7v94", "swaps": ["Swaps for: Incline Dumbbell Press", "Machine Chest Press"], "type": "Alternative"}, {"split": "Push", "name": "Incline Dumbbell Squeeze Press", "primary": "Upper Chest", "secondary": "", "sets": 3, "reps": "10-12", "rest": 90, "rule": "Hit top of rep range cleanly on all 3 sets then increase weight", "url": "https://www.youtube.com/results?search_query=Incline+Dumbbell+Squeeze+Press+exercise+proper+form+tutorial", "swaps": ["Swaps for: Incline Dumbbell Press"], "type": "Alternative"}, {"split": "Push", "name": "Low-to-High Cable Fly", "primary": "Upper Chest", "secondary": "", "sets": 3, "reps": "12-15", "rest": 60, "rule": "Hit top of rep range cleanly on all 3 sets then increase weight", "url": "https://www.youtube.com/watch?v=Iwe6AmxVf7o", "swaps": ["Swaps for: Incline Dumbbell Press"], "type": "Alternative"}, {"split": "Push", "name": "Cable Chest Press", "primary": "Mid Chest", "secondary": "", "sets": 3, "reps": "10-12", "rest": 75, "rule": "Hit top of rep range cleanly on all 3 sets then increase weight", "url": "https://www.youtube.com/results?search_query=Cable+Chest+Press+exercise+proper+form+tutorial", "swaps": ["Swaps for: Machine Chest Press"], "type": "Alternative"}, {"split": "Push", "name": "Push-Ups", "primary": "Mid Chest", "secondary": "", "sets": 3, "reps": "10-15", "rest": 60, "rule": "Hit top of rep range cleanly on all 3 sets then increase weight", "url": "https://www.youtube.com/watch?v=IODxDxX7oi4", "swaps": ["Swaps for: Machine Chest Press"], "type": "Alternative"}, {"split": "Push", "name": "Arnold Dumbbell Press", "primary": "Shoulders", "secondary": "", "sets": 3, "reps": "8-12", "rest": 90, "rule": "Hit top of rep range cleanly on all 3 sets then increase weight", "url": "https://www.youtube.com/watch?v=6Z15_WdXmVw", "swaps": ["Swaps for: Seated Dumbbell Shoulder Press"], "type": "Alternative"}, {"split": "Push", "name": "Standing Dumbbell Overhead Press", "primary": "Shoulders", "secondary": "", "sets": 3, "reps": "8-12", "rest": 90, "rule": "Hit top of rep range cleanly on all 3 sets then increase weight", "url": "https://www.youtube.com/results?search_query=Standing+Dumbbell+Overhead+Press+exercise+proper+form+tutorial", "swaps": ["Swaps for: Seated Dumbbell Shoulder Press"], "type": "Alternative"}, {"split": "Push", "name": "Single-Arm Cable Shoulder Press", "primary": "Shoulders", "secondary": "", "sets": 3, "reps": "10-12 / side", "rest": 75, "rule": "Hit top of rep range cleanly per side on all 3 sets then increase weight", "url": "https://www.youtube.com/results?search_query=Single-Arm+Cable+Shoulder+Press+exercise+proper+form+tutorial", "swaps": ["Swaps for: Seated Dumbbell Shoulder Press"], "type": "Alternative"}, {"split": "Push", "name": "Cable Lateral Raise", "primary": "Side Delts", "secondary": "", "sets": 3, "reps": "12-15 / side", "rest": 60, "rule": "Hit top of rep range cleanly per side on all 3 sets then increase weight", "url": "https://www.youtube.com/results?search_query=Cable+Lateral+Raise+exercise+proper+form+tutorial", "swaps": ["Swaps for: Dumbbell Lateral Raises"], "type": "Alternative"}, {"split": "Push", "name": "Seated Dumbbell Lateral Raise", "primary": "Side Delts", "secondary": "", "sets": 3, "reps": "12-15", "rest": 60, "rule": "Hit top of rep range cleanly on all 3 sets then increase weight", "url": "https://www.youtube.com/results?search_query=Seated+Dumbbell+Lateral+Raise+exercise+proper+form+tutorial", "swaps": ["Swaps for: Dumbbell Lateral Raises"], "type": "Alternative"}, {"split": "Push", "name": "Leaning Dumbbell Lateral Raise", "primary": "Side Delts", "secondary": "", "sets": 3, "reps": "12-15 / side", "rest": 60, "rule": "Hit top of rep range cleanly per side on all 3 sets then increase weight", "url": "https://www.youtube.com/results?search_query=Leaning+Dumbbell+Lateral+Raise+exercise+proper+form+tutorial", "swaps": ["Swaps for: Dumbbell Lateral Raises"], "type": "Alternative"}, {"split": "Push", "name": "Cable Straight-Bar Tricep Pushdown", "primary": "Triceps", "secondary": "", "sets": 3, "reps": "10-12", "rest": 60, "rule": "Hit top of rep range cleanly on all 3 sets then increase weight", "url": "https://www.youtube.com/results?search_query=Cable+Straight-Bar+Tricep+Pushdown+exercise+proper+form+tutorial", "swaps": ["Swaps for: Cable Rope Tricep Pushdowns"], "type": "Alternative"}, {"split": "Push", "name": "Overhead Cable Rope Tricep Extension", "primary": "Triceps", "secondary": "", "sets": 3, "reps": "12-15", "rest": 60, "rule": "Hit top of rep range cleanly on all 3 sets then increase weight", "url": "https://www.youtube.com/results?search_query=Overhead+Cable+Rope+Tricep+Extension+exercise+proper+form+tutorial", "swaps": ["Swaps for: Cable Rope Tricep Pushdowns"], "type": "Alternative"}, {"split": "Push", "name": "Seated Dumbbell Overhead Tricep Extension", "primary": "Triceps", "secondary": "", "sets": 3, "reps": "10-12", "rest": 60, "rule": "Hit top of rep range cleanly on all 3 sets then increase weight", "url": "https://www.youtube.com/results?search_query=Seated+Dumbbell+Overhead+Tricep+Extension+exercise+proper+form+tutorial", "swaps": ["Swaps for: Cable Rope Tricep Pushdowns"], "type": "Alternative"}, {"split": "Pull", "name": "Close-Grip Neutral Lat Pulldown", "primary": "Lats", "secondary": "", "sets": 3, "reps": "8-12", "rest": 90, "rule": "Hit top of rep range cleanly on all 3 sets then increase weight", "url": "https://www.youtube.com/results?search_query=Close-Grip+Neutral+Lat+Pulldown+exercise+proper+form+tutorial", "swaps": ["Swaps for: Lat Pulldown"], "type": "Alternative"}, {"split": "Pull", "name": "Single-Arm Cable Lat Pulldown", "primary": "Lats", "secondary": "", "sets": 3, "reps": "10-12 / side", "rest": 75, "rule": "Hit top of rep range cleanly per side on all 3 sets then increase weight", "url": "https://www.youtube.com/results?search_query=Single-Arm+Cable+Lat+Pulldown+exercise+proper+form+tutorial", "swaps": ["Swaps for: Lat Pulldown"], "type": "Alternative"}, {"split": "Pull", "name": "Straight-Arm Cable Pulldown", "primary": "Lats", "secondary": "", "sets": 3, "reps": "12-15", "rest": 60, "rule": "Hit top of rep range cleanly on all 3 sets then increase weight", "url": "https://www.youtube.com/results?search_query=Straight-Arm+Cable+Pulldown+exercise+proper+form+tutorial", "swaps": ["Swaps for: Lat Pulldown"], "type": "Alternative"}, {"split": "Pull", "name": "Chest-Supported Incline Dumbbell Row", "primary": "Mid-Back", "secondary": "", "sets": 3, "reps": "10-12", "rest": 75, "rule": "Hit top of rep range cleanly on all 3 sets then increase weight", "url": "https://www.youtube.com/results?search_query=Chest-Supported+Incline+Dumbbell+Row+exercise+proper+form+tutorial", "swaps": ["Swaps for: One-Arm Dumbbell Row", "Seated Cable Row"], "type": "Alternative"}, {"split": "Pull", "name": "Single-Arm Seated Cable Row", "primary": "Lats", "secondary": "", "sets": 3, "reps": "10-12 / side", "rest": 75, "rule": "Hit top of rep range cleanly per side on all 3 sets then increase weight", "url": "https://www.youtube.com/watch?v=qD1WZ5pSuvk", "swaps": ["Swaps for: One-Arm Dumbbell Row"], "type": "Alternative"}, {"split": "Pull", "name": "Bent-Over Dumbbell Row", "primary": "Lats", "secondary": "", "sets": 3, "reps": "8-12", "rest": 90, "rule": "Hit top of rep range cleanly on all 3 sets then increase weight", "url": "https://www.youtube.com/results?search_query=Bent-Over+Dumbbell+Row+exercise+proper+form+tutorial", "swaps": ["Swaps for: One-Arm Dumbbell Row"], "type": "Alternative"}, {"split": "Pull", "name": "Wide-Grip Seated Cable Row", "primary": "Upper Back", "secondary": "", "sets": 3, "reps": "10-12", "rest": 90, "rule": "Hit top of rep range cleanly on all 3 sets then increase weight", "url": "https://www.youtube.com/results?search_query=Wide-Grip+Seated+Cable+Row+exercise+proper+form+tutorial", "swaps": ["Swaps for: Seated Cable Row"], "type": "Alternative"}, {"split": "Pull", "name": "Incline Dumbbell Rear Delt Fly", "primary": "Rear Delts", "secondary": "", "sets": 3, "reps": "12-15", "rest": 60, "rule": "Hit top of rep range cleanly on all 3 sets then increase weight", "url": "https://www.youtube.com/results?search_query=Incline+Dumbbell+Rear+Delt+Fly+exercise+proper+form+tutorial", "swaps": ["Swaps for: Cable Rope Face Pulls"], "type": "Alternative"}, {"split": "Pull", "name": "Bent-Over Dumbbell Reverse Fly", "primary": "Rear Delts", "secondary": "", "sets": 3, "reps": "12-15", "rest": 60, "rule": "Hit top of rep range cleanly on all 3 sets then increase weight", "url": "https://www.youtube.com/results?search_query=Bent-Over+Dumbbell+Reverse+Fly+exercise+proper+form+tutorial", "swaps": ["Swaps for: Cable Rope Face Pulls"], "type": "Alternative"}, {"split": "Pull", "name": "High Cable Rope Row", "primary": "Rear Delts", "secondary": "", "sets": 3, "reps": "12-15", "rest": 60, "rule": "Hit top of rep range cleanly on all 3 sets then increase weight", "url": "https://www.youtube.com/results?search_query=High+Cable+Rope+Row+exercise+proper+form+tutorial", "swaps": ["Swaps for: Cable Rope Face Pulls"], "type": "Alternative"}, {"split": "Pull", "name": "Dumbbell Hammer Curls", "primary": "Biceps", "secondary": "", "sets": 3, "reps": "10-12", "rest": 60, "rule": "Hit top of rep range cleanly on all 3 sets then increase weight", "url": "https://www.youtube.com/results?search_query=Dumbbell+Hammer+Curls+exercise+proper+form+tutorial", "swaps": ["Swaps for: Dumbbell Bicep Curls"], "type": "Alternative"}, {"split": "Pull", "name": "Incline Dumbbell Curls", "primary": "Biceps", "secondary": "", "sets": 3, "reps": "10-12", "rest": 60, "rule": "Hit top of rep range cleanly on all 3 sets then increase weight", "url": "https://www.youtube.com/results?search_query=Incline+Dumbbell+Curls+exercise+proper+form+tutorial", "swaps": ["Swaps for: Dumbbell Bicep Curls"], "type": "Alternative"}, {"split": "Pull", "name": "Cable Straight-Bar Bicep Curl", "primary": "Biceps", "secondary": "", "sets": 3, "reps": "10-12", "rest": 60, "rule": "Hit top of rep range cleanly on all 3 sets then increase weight", "url": "https://www.youtube.com/results?search_query=Cable+Straight-Bar+Bicep+Curl+exercise+proper+form+tutorial", "swaps": ["Swaps for: Dumbbell Bicep Curls"], "type": "Alternative"}, {"split": "Legs & Core", "name": "Dumbbell Split Squat", "primary": "Quads", "secondary": "", "sets": 3, "reps": "8-12 / side", "rest": 90, "rule": "Hit top of rep range cleanly per side on all 3 sets then increase weight", "url": "https://www.youtube.com/results?search_query=Dumbbell+Split+Squat+exercise+proper+form+tutorial", "swaps": ["Swaps for: Seated Leg Press", "Dumbbell Goblet Squat"], "type": "Alternative"}, {"split": "Legs & Core", "name": "Dumbbell Reverse Lunges", "primary": "Quads", "secondary": "", "sets": 3, "reps": "10-12 / side", "rest": 75, "rule": "Hit top of rep range cleanly per side on all 3 sets then increase weight", "url": "https://www.youtube.com/watch?v=lRYBbchqxtI", "swaps": ["Swaps for: Seated Leg Press", "Seated Leg Extension"], "type": "Alternative"}, {"split": "Legs & Core", "name": "Single-Leg Dumbbell RDL", "primary": "Hamstrings", "secondary": "", "sets": 3, "reps": "10-12 / side", "rest": 75, "rule": "Hit top of rep range cleanly per side on all 3 sets then increase weight", "url": "https://www.youtube.com/results?search_query=Single-Leg+Dumbbell+RDL+exercise+proper+form+tutorial", "swaps": ["Swaps for: Dumbbell Romanian Deadlift (RDL)"], "type": "Alternative"}, {"split": "Legs & Core", "name": "Cable Pull-Through", "primary": "Hamstrings", "secondary": "", "sets": 3, "reps": "12-15", "rest": 75, "rule": "Hit top of rep range cleanly on all 3 sets then increase weight", "url": "https://www.youtube.com/results?search_query=Cable+Pull-Through+exercise+proper+form+tutorial", "swaps": ["Swaps for: Dumbbell Romanian Deadlift (RDL)"], "type": "Alternative"}, {"split": "Legs & Core", "name": "Dumbbell Glute Bridge", "primary": "Glutes / Hamstrings", "secondary": "", "sets": 3, "reps": "12-15", "rest": 60, "rule": "Hit top of rep range cleanly on all 3 sets then increase weight", "url": "https://www.youtube.com/results?search_query=Dumbbell+Glute+Bridge+exercise+proper+form+tutorial", "swaps": ["Swaps for: Dumbbell Romanian Deadlift (RDL)"], "type": "Alternative"}, {"split": "Legs & Core", "name": "Dumbbell Step-Ups (Bench)", "primary": "Quads", "secondary": "", "sets": 3, "reps": "10-12 / side", "rest": 75, "rule": "Hit top of rep range cleanly per side on all 3 sets then increase weight", "url": "https://www.youtube.com/results?search_query=Dumbbell+Step-Ups+%28Bench%29+exercise+proper+form+tutorial", "swaps": ["Swaps for: Dumbbell Goblet Squat"], "type": "Alternative"}, {"split": "Legs & Core", "name": "Single-Leg Press", "primary": "Quads", "secondary": "", "sets": 3, "reps": "10-12 / side", "rest": 75, "rule": "Hit top of rep range cleanly per side on all 3 sets then increase weight", "url": "https://www.youtube.com/watch?v=EotSw18oR9w", "swaps": ["Swaps for: Seated Leg Extension"], "type": "Alternative"}, {"split": "Legs & Core", "name": "Standing Dumbbell Calf Raises", "primary": "Calves", "secondary": "", "sets": 3, "reps": "12-15", "rest": 60, "rule": "Hit top of rep range cleanly on all 3 sets then increase weight", "url": "https://www.youtube.com/results?search_query=Standing+Dumbbell+Calf+Raises+exercise+proper+form+tutorial", "swaps": ["Swaps for: Leg Press Calf Raises"], "type": "Alternative"}, {"split": "Legs & Core", "name": "Seated Dumbbell Calf Raises", "primary": "Calves", "secondary": "", "sets": 3, "reps": "15-20", "rest": 60, "rule": "Hit top of rep range cleanly on all 3 sets then increase weight", "url": "https://www.youtube.com/results?search_query=Seated+Dumbbell+Calf+Raises+exercise+proper+form+tutorial", "swaps": ["Swaps for: Leg Press Calf Raises"], "type": "Alternative"}, {"split": "Legs & Core", "name": "Single-Leg Bodyweight Calf Raise", "primary": "Calves", "secondary": "", "sets": 3, "reps": "12-15 / side", "rest": 45, "rule": "Hit top of rep range cleanly per side on all 3 sets then increase weight", "url": "https://www.youtube.com/results?search_query=Single-Leg+Bodyweight+Calf+Raise+exercise+proper+form+tutorial", "swaps": ["Swaps for: Leg Press Calf Raises"], "type": "Alternative"}, {"split": "Legs & Core", "name": "Dead Bug", "primary": "Core", "secondary": "", "sets": 3, "reps": "10-12 / side", "rest": 60, "rule": "Hit top of rep range cleanly per side on all 3 sets then increase weight", "url": "https://www.youtube.com/results?search_query=Dead+Bug+exercise+proper+form+tutorial", "swaps": ["Swaps for: Forearm Plank"], "type": "Alternative"}, {"split": "Legs & Core", "name": "Cable Kneeling Crunch", "primary": "Core", "secondary": "", "sets": 3, "reps": "12-15", "rest": 60, "rule": "Hit top of rep range cleanly on all 3 sets then increase weight", "url": "https://www.youtube.com/results?search_query=Cable+Kneeling+Crunch+exercise+proper+form+tutorial", "swaps": ["Swaps for: Forearm Plank"], "type": "Alternative"}, {"split": "Legs & Core", "name": "Side Plank", "primary": "Core", "secondary": "", "sets": 3, "reps": "30-45 sec / side", "rest": 45, "rule": "Hit top of rep range cleanly per side on all 3 sets then increase weight", "url": "https://www.youtube.com/results?search_query=Side+Plank+exercise+proper+form+tutorial", "swaps": ["Swaps for: Forearm Plank"], "type": "Alternative"}];
 
 // Generic starter baseline (no personal data embedded)
 const DEFAULT_WEIGH_INS = [];
@@ -1584,6 +1593,68 @@ function reloadProfileState(profileId){
 const PRIMARY_EXERCISES = EXERCISE_LIBRARY.filter(e => e.type === 'Primary');
 const EX_BY_NAME = {};
 EXERCISE_LIBRARY.forEach(e => { EX_BY_NAME[e.name] = e; });
+const EX_BY_NAME_LC = {};
+EXERCISE_LIBRARY.forEach(e => { EX_BY_NAME_LC[String(e.name || '').trim().toLowerCase()] = e; });
+
+function getExerciseDemoUrl(name){
+  const nm = String(name || '').trim();
+  if(!nm) return '';
+  const entry = EX_BY_NAME[nm] || EX_BY_NAME_LC[nm.toLowerCase()];
+  if(entry && entry.url && /^https?:\/\//.test(entry.url)) return entry.url;
+  return 'https://www.youtube.com/results?search_query=' + encodeURIComponent(nm + ' exercise proper form tutorial');
+}
+
+function getWorkoutSavedLedger(){
+  const raw = lsGet('mf_workout_saved_sets', {});
+  return (raw && typeof raw === 'object') ? raw : {};
+}
+function saveWorkoutSavedLedger(ledger){
+  lsSet('mf_workout_saved_sets', ledger || {});
+}
+function makeWorkoutSetKey(splitLabel, exName, setNum){
+  return [String(splitLabel||'').trim().toLowerCase(), String(exName||'').trim().toLowerCase(), String(Number(setNum)||0)].join('::');
+}
+function makeWorkoutSetSig(s){
+  const w = s && s.weight !== undefined && s.weight !== '' ? Number(s.weight) : 0;
+  const r = s && s.reps !== undefined && s.reps !== '' ? Number(s.reps) : 0;
+  const rir = s && s.rir !== undefined && s.rir !== '' ? Number(s.rir) : '';
+  return `${w}|${r}|${rir}`;
+}
+function getSetSaveStatus(splitLabel, exName, s, dayMap){
+  if(!s || !s.done) return 'unchecked';
+  const dm = dayMap || (getWorkoutSavedLedger()[TODAY_KEY] || {});
+  const key = makeWorkoutSetKey(splitLabel, exName, s.num);
+  if(!Object.prototype.hasOwnProperty.call(dm, key)) return 'unsaved';
+  return dm[key] === makeWorkoutSetSig(s) ? 'saved' : 'edited';
+}
+function getExerciseSaveSummary(splitLabel, ex, dayMap){
+  const dm = dayMap || (getWorkoutSavedLedger()[TODAY_KEY] || {});
+  const exName = ex.activeName || ex.primaryName || '';
+  const doneSets = (ex.sets || []).filter(s => s && s.done);
+  if(!doneSets.length) return { done: 0, saved: 0, unsaved: 0, edited: 0, state: 'none' };
+  let saved = 0, unsaved = 0, edited = 0;
+  doneSets.forEach(s => {
+    const st = getSetSaveStatus(splitLabel, exName, s, dm);
+    if(st === 'saved') saved++;
+    else if(st === 'edited') edited++;
+    else unsaved++;
+  });
+  const st = (unsaved === 0 && edited === 0) ? 'saved' : (edited > 0 && unsaved === 0 ? 'edited' : 'unsaved');
+  return { done: doneSets.length, saved, unsaved, edited, state: st };
+}
+function markSetsAsSavedInLedger(splitLabel, setsList){
+  const ledger = getWorkoutSavedLedger();
+  if(!ledger[TODAY_KEY] || typeof ledger[TODAY_KEY] !== 'object') ledger[TODAY_KEY] = {};
+  const dm = ledger[TODAY_KEY];
+  (setsList || []).forEach(st => {
+    const key = makeWorkoutSetKey(st.split || splitLabel, st.exercise, st.setNum);
+    dm[key] = `${st.weight !== undefined && st.weight !== '' ? Number(st.weight) : 0}|${st.reps !== undefined && st.reps !== '' ? Number(st.reps) : 0}|${st.rir !== undefined && st.rir !== '' ? Number(st.rir) : ''}`;
+  });
+  saveWorkoutSavedLedger(ledger);
+}
+function isIncrementalWorkoutSaveEnabled(){
+  return !!(state && state.profile && state.profile.incrementalWorkoutSave);
+}
 
 function initWorkoutSplit(split){
   if(!state.workoutLogs[split]){
@@ -3596,7 +3667,14 @@ function renderTrain(){
     items = state.workoutLogs[activeKey];
   }
 
+  const splitLabel = (mode === 'custom' && activeCustom) ? activeCustom.name : split;
+  const incMode = isIncrementalWorkoutSaveEnabled();
+  const daySavedMap = getWorkoutSavedLedger()[TODAY_KEY] || {};
   const totalSets = items.reduce((a,ex) => a + ex.sets.filter(s => s.done).length, 0);
+  const totalUnsaved = items.reduce((a,ex) => {
+    const sm = getExerciseSaveSummary(splitLabel, ex, daySavedMap);
+    return a + sm.unsaved + sm.edited;
+  }, 0);
   const totalVol = items.reduce((a,ex) => a + ex.sets.reduce((sa,s) => sa + (s.done ? (Number(s.weight)||0)*(Number(s.reps)||0) : 0), 0), 0);
   const el = document.getElementById('trainContent');
   if(!el) return;
@@ -3626,21 +3704,31 @@ function renderTrain(){
         <button class="btn-primary btn-sm" id="emptyNewCwBtn" style="padding:10px 18px;border-radius:12px">+ New Workout</button>
       </div>
     ` : `
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;padding:0 2px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;padding:0 2px">
         <span class="muted"><b>${totalSets}</b> sets done · <b>${Math.round(totalVol).toLocaleString()}</b> lbs vol</span>
         <span class="pill slate">Gym: lbs · ${EXERCISE_LIBRARY.length} exercises</span>
       </div>
+      <label class="inc-toggle-row" for="trainIncToggle">
+        <span>Log exercises one by one <span class="muted" style="font-weight:500">(avoids duplicates)</span></span>
+        <input type="checkbox" id="trainIncToggle" ${incMode ? 'checked' : ''}>
+      </label>
 
       ${items.map((ex, ei) => {
-        const info = EX_BY_NAME[ex.activeName] || EX_BY_NAME[ex.primaryName] || {};
-        const prev = PREV_BESTS[ex.activeName];
+        const activeExName = ex.activeName || ex.primaryName || '';
+        const info = EX_BY_NAME[activeExName] || EX_BY_NAME_LC[activeExName.toLowerCase()] || EX_BY_NAME[ex.primaryName] || {};
+        const demoUrl = getExerciseDemoUrl(activeExName);
+        const prev = PREV_BESTS[activeExName];
+        const saveSum = getExerciseSaveSummary(splitLabel, ex, daySavedMap);
+        const statusBadge = saveSum.state === 'saved'
+          ? `<span class="ex-saved-pill saved">Saved ✓</span>`
+          : (saveSum.state === 'edited' ? `<span class="ex-saved-pill edited">Edited</span>` : '');
         return `<div class="ex-card">
           <div class="ex-top">
             <div style="min-width:0">
-              <div class="ex-name">${esc(ex.activeName)}</div>
+              <div class="ex-name" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">${esc(activeExName)}${statusBadge}</div>
               <div class="ex-meta">${esc(info.primary||'')} · ${esc(info.reps||'8-12')} reps${prev ? ` · Prev: ${prev.weight}×${prev.reps}` : ''}</div>
             </div>
-            ${info.url ? `<a href="${esc(info.url)}" target="_blank" rel="noopener" class="pill sage" style="text-decoration:none;flex-shrink:0">Watch Demo ↗</a>` : ''}
+            ${demoUrl ? `<a href="${esc(demoUrl)}" target="_blank" rel="noopener" class="pill sage" style="text-decoration:none;flex-shrink:0">Watch Demo ↗</a>` : ''}
           </div>
           ${ex.swaps && ex.swaps.length > 1 ? `
             <select class="ex-swap" data-swap="${ei}" aria-label="Swap exercise">
@@ -3679,12 +3767,21 @@ function renderTrain(){
               <button class="set-done ${s.done?'checked':''}" data-done="${ei},${si}" aria-label="Mark set complete">✓</button>
             </div>`;
           }).join('')}
-          ${ex.sets.length < 10 ? `<button type="button" class="add-set-btn" data-setcnt="${ei},1">+ Add set</button>` : ''}
+          <div class="ex-actions-row">
+            ${ex.sets.length < 10 ? `<button type="button" class="add-set-btn" style="margin-top:0;flex:1" data-setcnt="${ei},1">+ Add set</button>` : ''}
+            ${incMode ? `<button type="button" class="ex-save-btn ${saveSum.state==='saved'?'saved':(saveSum.state==='edited'?'edited':'')}" data-saveex="${ei}" ${state.savingWorkout?'disabled':''}>${saveSum.state==='saved' ? 'Saved ✓' : (saveSum.state==='edited' ? 'Save Update' : 'Save Exercise')}</button>` : ''}
+          </div>
         </div>`;
       }).join('')}
 
       <button class="btn-terra full" id="saveWorkoutBtn" style="padding:13px;font-size:14px;border-radius:16px;margin-top:4px" ${state.savingWorkout?'disabled':''}>
-        ${state.savingWorkout ? 'Saving Workout…' : (isSheetSyncEnabled() ? 'Save Workout to Sheet' : 'Save Workout')}
+        ${state.savingWorkout ? 'Saving Workout…' : (
+          totalSets > 0 && totalUnsaved === 0
+            ? 'All Checked Sets Saved ✓'
+            : (totalUnsaved > 0 && totalUnsaved < totalSets
+                ? (isSheetSyncEnabled() ? `Save ${totalUnsaved} New Set${totalUnsaved===1?'':'s'} to Sheet` : `Save ${totalUnsaved} New Set${totalUnsaved===1?'':'s'}`)
+                : (isSheetSyncEnabled() ? 'Save Workout to Sheet' : 'Save Workout'))
+        )}
       </button>
     `}
   `;
@@ -3747,39 +3844,61 @@ function renderTrain(){
     s.doneDate = s.done ? TODAY_KEY : '';
     saveWorkoutDraft(); renderTrain();
   }));
-  const saveBtn = el.querySelector('#saveWorkoutBtn');
-  if(saveBtn) saveBtn.addEventListener('click', async () => {
+  const incToggle = el.querySelector('#trainIncToggle');
+  if(incToggle) incToggle.addEventListener('change', () => {
+    state.profile.incrementalWorkoutSave = !!incToggle.checked;
+    saveProfile();
+    renderTrain();
+    showToast(incToggle.checked ? 'One-by-one exercise saving ON' : 'One-by-one exercise saving OFF');
+  });
+
+  async function saveSelectedExercises(targetExercises, singleLabel){
     saveWorkoutDraft();
-    if(!isSheetSyncEnabled()){
-      showToast('Workout saved locally!');
-      return;
-    }
-    const splitLabel = (mode === 'custom' && activeCustom) ? activeCustom.name : split;
-    const latestW = (state.weighIns && state.weighIns.length) ? Number(state.weighIns[state.weighIns.length - 1].weight) : '';
-    const startTime = new Date().toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' });
+    const dm = getWorkoutSavedLedger()[TODAY_KEY] || {};
     const setsPayload = [];
-    (items || []).forEach(ex => {
+    let checkedTotal = 0;
+    let editedCount = 0;
+    (targetExercises || []).forEach(ex => {
+      const exName = ex.activeName || ex.primaryName || '';
       (ex.sets || []).forEach((s, si) => {
         if(!s || !s.done) return;
+        checkedTotal++;
+        const st = getSetSaveStatus(splitLabel, exName, s, dm);
+        if(st === 'saved') return;
+        if(st === 'edited') editedCount++;
         setsPayload.push({
           date: TODAY_KEY,
           split: splitLabel,
-          exercise: ex.activeName || ex.primaryName || '',
+          exercise: exName,
           setNum: s.num !== undefined ? Number(s.num) : (si + 1),
           weight: s.weight !== undefined && s.weight !== '' ? Number(s.weight) : 0,
           reps: s.reps !== undefined && s.reps !== '' ? Number(s.reps) : 0,
           rir: s.rir !== undefined && s.rir !== '' ? Number(s.rir) : '',
-          notes: ''
+          notes: st === 'edited' ? 'Updated via Paakshala' : ''
         });
       });
     });
-    if(!setsPayload.length){
-      showToast('Saved locally · check at least 1 set ✓ to sync to Sheet');
+
+    if(!checkedTotal){
+      showToast(singleLabel ? `Check at least 1 set ✓ for ${singleLabel}` : 'Check at least 1 set ✓ to save');
       return;
     }
+    if(!setsPayload.length){
+      showToast(singleLabel ? `${singleLabel} already saved ✓ (no duplicate sent)` : 'All checked sets already saved ✓ (no duplicates sent)');
+      return;
+    }
+
+    if(!isSheetSyncEnabled()){
+      markSetsAsSavedInLedger(splitLabel, setsPayload);
+      renderTrain();
+      showToast(singleLabel ? `Saved ${singleLabel} (${setsPayload.length} set${setsPayload.length===1?'':'s'}) locally ✓` : `Saved ${setsPayload.length} new set${setsPayload.length===1?'':'s'} locally ✓`);
+      return;
+    }
+
+    const latestW = (state.weighIns && state.weighIns.length) ? Number(state.weighIns[state.weighIns.length - 1].weight) : '';
+    const startTime = new Date().toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' });
     state.savingWorkout = true;
-    saveBtn.disabled = true;
-    saveBtn.textContent = 'Syncing Workout…';
+    renderTrain();
     const res = await postToAppsScript({
       action: 'saveWorkout',
       session: {
@@ -3789,21 +3908,41 @@ function renderTrain(){
         duration: '',
         bodyweight: (Number.isFinite(latestW) && latestW > 0) ? latestW : '',
         rpe: '',
-        completed: 'Yes',
-        notes: 'Logged via Paakshala'
+        completed: singleLabel ? 'Partial' : 'Yes',
+        notes: singleLabel ? `Incremental: ${singleLabel}` : 'Logged via Paakshala'
       },
       sets: setsPayload
     });
     state.savingWorkout = false;
-    saveBtn.disabled = false;
-    saveBtn.textContent = isSheetSyncEnabled() ? 'Save Workout to Sheet' : 'Save Workout';
     if(res && res.ok){
-      showToast(res.opaque
-        ? `Sent ${setsPayload.length} sets · check Sheet`
-        : `Workout synced (${setsPayload.length} sets)!`);
+      markSetsAsSavedInLedger(splitLabel, setsPayload);
+      renderTrain();
+      const updNote = editedCount ? ` (${editedCount} edited)` : '';
+      if(singleLabel){
+        showToast(res.opaque
+          ? `Sent ${singleLabel} (${setsPayload.length} sets)${updNote} · check Sheet`
+          : `Saved ${singleLabel} (${setsPayload.length} sets)${updNote}!`);
+      } else {
+        showToast(res.opaque
+          ? `Sent ${setsPayload.length} new sets${updNote} · check Sheet`
+          : `Workout synced (${setsPayload.length} new sets)${updNote}!`);
+      }
     } else {
+      renderTrain();
       showToast(`Saved locally · sync failed${res && res.error ? ': ' + res.error : ''}`);
     }
+  }
+
+  el.querySelectorAll('[data-saveex]').forEach(btn => btn.addEventListener('click', () => {
+    const ei = Number(btn.dataset.saveex);
+    const ex = items[ei];
+    if(!ex) return;
+    saveSelectedExercises([ex], ex.activeName || ex.primaryName || 'Exercise');
+  }));
+
+  const saveBtn = el.querySelector('#saveWorkoutBtn');
+  if(saveBtn) saveBtn.addEventListener('click', () => {
+    saveSelectedExercises(items, '');
   });
 }
 
@@ -3854,6 +3993,13 @@ function openProfileSheet(){
       <button type="submit" class="btn-primary full" style="margin-top:4px">Save Preferences</button>
 
       <div class="divider"></div>
+      <div class="eyebrow" style="margin-bottom:6px">Workout Logging</div>
+      <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;margin-bottom:4px;cursor:pointer">
+        <input type="checkbox" id="pfIncWorkoutSave" ${p.incrementalWorkoutSave?'checked':''}> Log exercises one by one
+      </label>
+      <div class="muted" style="font-size:11px;margin-bottom:4px;line-height:1.4">Shows a Save button on each exercise and skips already-saved sets so saving Exercise 2 never duplicates Exercise 1.</div>
+
+      <div class="divider"></div>
       <div class="eyebrow" style="margin-bottom:6px">Your Data & Backups</div>
       <div class="muted" style="font-size:11.5px;margin-bottom:10px;line-height:1.45">Your data stays privately on your phone. Save a backup copy anytime so your history is always safe.</div>
       <div style="display:flex;gap:8px;margin-bottom:8px">
@@ -3897,6 +4043,13 @@ function openProfileSheet(){
   document.getElementById('pfSwitchBtn').addEventListener('click', openProfileSwitcherSheet);
   const rwBtn = document.getElementById('pfReplayWelcomeBtn');
   if(rwBtn) rwBtn.addEventListener('click', () => { closeSheet(); openWelcomeFlow(1); });
+  const pfInc = document.getElementById('pfIncWorkoutSave');
+  if(pfInc) pfInc.addEventListener('change', () => {
+    state.profile.incrementalWorkoutSave = !!pfInc.checked;
+    saveProfile();
+    renderTrain();
+    showToast(pfInc.checked ? 'One-by-one exercise saving ON' : 'One-by-one exercise saving OFF');
+  });
   const pfWd = document.getElementById('pfWorkoutDays');
   if(pfWd) pfWd.addEventListener('change', () => {
     const isNone = String(pfWd.value) === '0';
