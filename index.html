@@ -354,6 +354,24 @@ button:active{transform:scale(0.97)}
 .metric-grid{
   display:grid;grid-template-columns:repeat(3,1fr);gap:8px;
 }
+.metric-tile.clickable{cursor:pointer;transition:transform .12s ease,border-color .12s ease,box-shadow .12s ease}
+.metric-tile.clickable:hover{border-color:var(--sage);box-shadow:0 3px 10px rgba(46,107,62,0.10)}
+.metric-tile.clickable:active{transform:scale(0.96)}
+.trend-pills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.trend-pill{padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:#FAF8F5;color:var(--ink-2);font-size:11.5px;font-weight:700;cursor:pointer}
+.trend-pill.active{background:var(--forest);color:#FAF8F5;border-color:var(--forest)}
+.trend-tf-row{display:flex;gap:6px;margin-bottom:10px}
+.trend-tf{flex:1;padding:6px 0;border-radius:10px;border:1px solid var(--line);background:#FAF8F5;color:var(--ink-2);font-size:11.5px;font-weight:800;cursor:pointer;text-align:center}
+.trend-tf.active{background:rgba(46,107,62,0.12);color:var(--sage);border-color:var(--sage)}
+.trend-readout{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 12px;background:#FAF8F5;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;font-size:12px}
+.trend-chart-wrap{width:100%;overflow:hidden;border-radius:12px;background:#FCFAF7;border:1px solid var(--line);padding:6px 4px 2px}
+.trend-stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.trend-stat-box{background:#FAF8F5;border:1px solid var(--line);border-radius:10px;padding:7px 4px;text-align:center}
+.trend-stat-box span{display:block;font-size:9.5px;font-weight:800;color:var(--ink-3);text-transform:uppercase;letter-spacing:.04em}
+.trend-stat-box b{display:block;font-size:12.5px;font-weight:800;color:var(--ink);margin-top:2px}
+.mh-list{max-height:240px;overflow-y:auto;border:1px solid var(--line);border-radius:12px;background:#fff}
+.mh-row{display:flex;justify-content:space-between;align-items:center;padding:8px 11px;border-bottom:1px solid var(--line);font-size:12.5px}
+.mh-row:last-child{border-bottom:none}
 .metric-tile{
   background:var(--card);border:1px solid var(--line);border-radius:16px;
   padding:10px 6px 9px;text-align:center;display:flex;flex-direction:column;align-items:center;
@@ -3329,10 +3347,384 @@ function renderLog(){
 // ============================================================
 // 10. RENDER: BODY TAB (All 23 Renpho Metrics w/ Circular Rings)
 // ============================================================
+const BODY_METRIC_META = {
+  weight:      { label: 'Weight',        unit: 'kg',   dec: 1, color: '#4A7C9B', lowerGood: true },
+  bmi:         { label: 'BMI',           unit: '',     dec: 1, color: '#4E8C69', lowerGood: true },
+  bodyFat:     { label: 'Body Fat %',    unit: '%',    dec: 1, color: '#4E8C69', lowerGood: true },
+  fatMass:     { label: 'Fat Mass',      unit: 'kg',   dec: 1, color: '#C26D4F', lowerGood: true },
+  subqFat:     { label: 'Subq. Fat %',   unit: '%',    dec: 1, color: '#4E8C69', lowerGood: true },
+  visceralFat: { label: 'Visceral Fat',  unit: '',     dec: 0, color: '#4E8C69', lowerGood: true },
+  musclePct:   { label: 'Muscle %',      unit: '%',    dec: 1, color: '#4E8C69', lowerGood: false },
+  muscleMass:  { label: 'Muscle Mass',   unit: 'kg',   dec: 1, color: '#4E8C69', lowerGood: false },
+  skelPct:     { label: 'Skel. Muscle',  unit: '%',    dec: 1, color: '#4E8C69', lowerGood: false },
+  skelMass:    { label: 'Skel. Mass',    unit: 'kg',   dec: 1, color: '#4E8C69', lowerGood: false },
+  bonePct:     { label: 'Bone %',        unit: '%',    dec: 1, color: '#4A7C9B', lowerGood: false },
+  boneMass:    { label: 'Bone Mass',     unit: 'kg',   dec: 2, color: '#4E8C69', lowerGood: false },
+  ffm:         { label: 'Fat-Free Mass', unit: 'kg',   dec: 1, color: '#4E8C69', lowerGood: false },
+  waterPct:    { label: 'Body Water %',  unit: '%',    dec: 1, color: '#4E8C69', lowerGood: false },
+  waterMass:   { label: 'Water Mass',    unit: 'kg',   dec: 1, color: '#4A7C9B', lowerGood: false },
+  proteinPct:  { label: 'Protein %',     unit: '%',    dec: 1, color: '#4E8C69', lowerGood: false },
+  proteinMass: { label: 'Protein Mass',  unit: 'kg',   dec: 1, color: '#4A7C9B', lowerGood: false },
+  metAge:      { label: 'Metabolic Age', unit: ' yrs', dec: 0, color: '#4E8C69', lowerGood: true },
+  bmr:         { label: 'BMR',           unit: ' kcal',dec: 0, color: '#4A7C9B', lowerGood: false },
+  leanPct:     { label: 'Fat-Free %',    unit: '%',    dec: 1, color: '#4E8C69', lowerGood: false },
+  leanToFat:   { label: 'Lean : Fat',    unit: 'x',    dec: 2, color: '#4E8C69', lowerGood: false },
+  idealWt:     { label: 'Est. Ideal Wt', unit: 'kg',   dec: 1, color: '#4A7C9B', lowerGood: true },
+  sinceBase:   { label: 'Since Base',    unit: 'kg',   dec: 1, color: '#4E8C69', lowerGood: true }
+};
+
+const TREND_METRICS = [
+  { key: 'weight',  label: 'Weight (kg)',    unit: 'kg',   dec: 1, color: '#4A7C9B', kind: 'body' },
+  { key: 'cal',     label: 'Calories',       unit: 'kcal', dec: 0, color: '#C26D4F', kind: 'food', targetKey: 'cal' },
+  { key: 'pro',     label: 'Protein (g)',    unit: 'g',    dec: 0, color: '#4E8C69', kind: 'food', targetKey: 'pro' },
+  { key: 'carb',    label: 'Carbs (g)',      unit: 'g',    dec: 0, color: '#C58B2B', kind: 'food', targetKey: 'carb' },
+  { key: 'fat',     label: 'Fat (g)',        unit: 'g',    dec: 0, color: '#8A6D5D', kind: 'food', targetKey: 'fat' },
+  { key: 'fib',     label: 'Fiber (g)',      unit: 'g',    dec: 0, color: '#2E6B3E', kind: 'food', targetKey: 'fib' },
+  { key: 'bodyFat', label: 'Body Fat %',     unit: '%',    dec: 1, color: '#C26D4F', kind: 'body' },
+  { key: 'bmi',     label: 'BMI',            unit: '',     dec: 1, color: '#4A7C9B', kind: 'body' }
+];
+
+function getBodyMetricValue(w, key, baseW){
+  if(!w) return null;
+  const hM = Math.max(1.2, (Number(state.profile && state.profile.heightCm) || 180) / 100);
+  const wt = Number(w.weight);
+  if(key === 'bmi') return Number.isFinite(wt) && wt > 0 ? wt / (hM * hM) : null;
+  if(key === 'idealWt') return 22.5 * hM * hM;
+  if(key === 'sinceBase') return Number.isFinite(wt) && Number.isFinite(baseW) ? (wt - baseW) : null;
+  if(key === 'leanPct'){
+    const ffm = Number(w.ffm);
+    if(Number.isFinite(ffm) && ffm > 0 && Number.isFinite(wt) && wt > 0) return Math.min(100, Math.max(0, (ffm / wt) * 100));
+    return null;
+  }
+  if(key === 'leanToFat'){
+    const ffm = Number(w.ffm), fm = Number(w.fatMass);
+    return (Number.isFinite(ffm) && Number.isFinite(fm) && fm > 0) ? (ffm / fm) : null;
+  }
+  const v = w[key];
+  if(v === undefined || v === null || v === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+function getBodyMetricSeries(key){
+  const list = Array.isArray(state.weighIns) ? state.weighIns.slice() : [];
+  if(!list.length) return [];
+  list.sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+  const baseW = Number(list[0].weight);
+  const out = [];
+  list.forEach(w => {
+    const val = getBodyMetricValue(w, key, baseW);
+    if(val === null) return;
+    out.push({ date: String(w.date || ''), value: val, label: w.label || '' });
+  });
+  return out;
+}
+
+function getAllFoodDatesSorted(){
+  const dates = new Set();
+  const hist = (typeof getDayHistoryMap === 'function') ? getDayHistoryMap() : {};
+  Object.keys(hist || {}).forEach(d => { if(/^\d{4}-\d{2}-\d{2}$/.test(d)) dates.add(d); });
+  try {
+    const prefix = (typeof ACTIVE_PROFILE_ID !== 'undefined' && ACTIVE_PROFILE_ID) ? ('paakshala_profile_' + ACTIVE_PROFILE_ID + '_mf_logs_') : '';
+    if(prefix){
+      for(let i = 0; i < localStorage.length; i++){
+        const k = localStorage.key(i) || '';
+        if(k.startsWith(prefix)){
+          const ds = k.slice(prefix.length);
+          if(/^\d{4}-\d{2}-\d{2}$/.test(ds)) dates.add(ds);
+        }
+      }
+    }
+  } catch(e){}
+  if(TODAY_KEY) dates.add(TODAY_KEY);
+  return Array.from(dates).sort();
+}
+
+function getFoodMetricSeries(metricKey){
+  const dates = getAllFoodDatesSorted();
+  const out = [];
+  dates.forEach(iso => {
+    const sum = (typeof getDaySummaryData === 'function') ? getDaySummaryData(iso) : null;
+    if(!sum || !sum.hasFood) return;
+    const val = Number(sum.totals && sum.totals[metricKey]);
+    if(Number.isFinite(val)) out.push({ date: iso, value: val });
+  });
+  return out;
+}
+
+function filterSeriesByTimeframe(series, tf){
+  if(!series.length || tf === 'ALL') return series;
+  const days = tf === '7D' ? 7 : (tf === '14D' ? 14 : 30);
+  const cutoff = (typeof addDaysISO === 'function') ? addDaysISO(TODAY_KEY, -(days - 1)) : '';
+  if(!cutoff) return series;
+  return series.filter(pt => pt.date >= cutoff);
+}
+
+function buildInteractiveTrendSVG(series, opts){
+  const W = 340, H = 176, PL = 38, PR = 14, PT = 16, PB = 26;
+  const color = (opts && opts.color) || '#4E8C69';
+  const unit = (opts && opts.unit) || '';
+  const dec = (opts && opts.dec !== undefined) ? opts.dec : 1;
+  const target = (opts && Number.isFinite(opts.target) && opts.target > 0) ? opts.target : null;
+  const idPrefix = (opts && opts.idPrefix) || 'tc';
+
+  if(!series || !series.length){
+    return `<div class="empty-state-box" style="margin:6px 0">No data points for this metric and timeframe yet.</div>`;
+  }
+
+  const vals = series.map(p => p.value);
+  let minV = Math.min.apply(null, vals);
+  let maxV = Math.max.apply(null, vals);
+  if(target !== null){ minV = Math.min(minV, target); maxV = Math.max(maxV, target); }
+  if(minV === maxV){ minV = Math.max(0, minV - (minV === 0 ? 10 : Math.abs(minV) * 0.1)); maxV = maxV + (maxV === 0 ? 10 : Math.abs(maxV) * 0.1); }
+  const pad = (maxV - minV) * 0.12;
+  const yMin = minV - pad, yMax = maxV + pad;
+  const plotW = W - PL - PR, plotH = H - PT - PB;
+
+  const xAt = i => series.length === 1 ? (PL + plotW / 2) : (PL + (i / (series.length - 1)) * plotW);
+  const yAt = v => PT + ((yMax - v) / Math.max(0.0001, yMax - yMin)) * plotH;
+
+  const fmtVal = v => v.toFixed(dec) + (unit ? (unit.startsWith(' ') ? unit : ' ' + unit) : '');
+  const gridLevels = [0, 0.5, 1].map(f => {
+    const val = yMin + (yMax - yMin) * f;
+    const y = yAt(val).toFixed(1);
+    return `<line x1="${PL}" y1="${y}" x2="${W-PR}" y2="${y}" stroke="#E6E0D6" stroke-width="1"/>
+            <text x="${PL-5}" y="${Number(y)+3}" text-anchor="end" font-size="9" fill="#8C8375" font-weight="700">${val.toFixed(dec===0?0:1)}</text>`;
+  }).join('');
+
+  const targetLine = target !== null
+    ? `<line x1="${PL}" y1="${yAt(target).toFixed(1)}" x2="${W-PR}" y2="${yAt(target).toFixed(1)}" stroke="${color}" stroke-width="1.2" stroke-dasharray="4,3" opacity="0.7"/>
+       <text x="${W-PR}" y="${(yAt(target)-4).toFixed(1)}" text-anchor="end" font-size="8.5" fill="${color}" font-weight="800">Target ${target.toFixed(0)}</text>`
+    : '';
+
+  const pts = series.map((p, i) => ({ x: xAt(i), y: yAt(p.value), p, i }));
+  const linePath = pts.length > 1 ? pts.map((pt, i) => (i===0?'M':'L') + pt.x.toFixed(1) + ',' + pt.y.toFixed(1)).join(' ') : '';
+  const areaPath = pts.length > 1 ? `${linePath} L${pts[pts.length-1].x.toFixed(1)},${(H-PB).toFixed(1)} L${pts[0].x.toFixed(1)},${(H-PB).toFixed(1)} Z` : '';
+
+  const firstLbl = pts[0].p.date.slice(5);
+  const lastLbl = pts[pts.length-1].p.date.slice(5);
+  const midLbl = pts.length > 2 ? pts[Math.floor(pts.length/2)].p.date.slice(5) : '';
+
+  const dots = pts.map(pt => `
+    <g class="trend-pt" data-${idPrefix}idx="${pt.i}" style="cursor:pointer">
+      <circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="13" fill="transparent"/>
+      <circle class="pt-dot" cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="${pt.i===pts.length-1?4.5:3.2}" fill="${color}" stroke="#fff" stroke-width="1.6"/>
+    </g>
+  `).join('');
+
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" style="display:block;touch-action:manipulation" role="img" aria-label="Interactive trend chart">
+    <defs>
+      <linearGradient id="grad_${idPrefix}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="${color}" stop-opacity="0.22"/>
+        <stop offset="100%" stop-color="${color}" stop-opacity="0.01"/>
+      </linearGradient>
+    </defs>
+    ${gridLevels}
+    ${targetLine}
+    ${areaPath ? `<path d="${areaPath}" fill="url(#grad_${idPrefix})"/>` : ''}
+    ${linePath ? `<path d="${linePath}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+    ${dots}
+    <text x="${PL}" y="${H-8}" text-anchor="start" font-size="9" fill="#8C8375" font-weight="700">${esc(firstLbl)}</text>
+    ${midLbl ? `<text x="${PL + plotW/2}" y="${H-8}" text-anchor="middle" font-size="9" fill="#8C8375" font-weight="700">${esc(midLbl)}</text>` : ''}
+    ${pts.length > 1 ? `<text x="${W-PR}" y="${H-8}" text-anchor="end" font-size="9" fill="#8C8375" font-weight="700">${esc(lastLbl)}</text>` : ''}
+  </svg>`;
+}
+
+function wireInteractiveTrendChart(container, series, readoutEl, opts){
+  if(!container || !series || !series.length || !readoutEl) return;
+  const idPrefix = (opts && opts.idPrefix) || 'tc';
+  const unit = (opts && opts.unit) || '';
+  const dec = (opts && opts.dec !== undefined) ? opts.dec : 1;
+  const target = (opts && Number.isFinite(opts.target) && opts.target > 0) ? opts.target : null;
+  const color = (opts && opts.color) || '#4E8C69';
+  const fmt = v => v.toFixed(dec) + (unit ? (unit.startsWith(' ') ? unit : ' ' + unit) : '');
+
+  function showIdx(idx){
+    const i = Math.max(0, Math.min(series.length - 1, Number(idx)));
+    const pt = series[i];
+    const prev = i > 0 ? series[i - 1] : null;
+    let sub = '';
+    if(target !== null){
+      const diff = pt.value - target;
+      sub = `Target ${target.toFixed(0)}${unit ? ' '+unit : ''} (${diff>=0?'+':''}${diff.toFixed(dec)})`;
+    } else if(prev){
+      const d = pt.value - prev.value;
+      sub = `${d>=0?'+':''}${d.toFixed(dec)}${unit ? (unit.startsWith(' ') ? unit : ' '+unit) : ''} vs ${prev.date.slice(5)}`;
+    } else {
+      sub = pt.label || 'Baseline entry';
+    }
+    readoutEl.innerHTML = `<div><b style="color:var(--ink)">${esc(pt.date)}</b><div class="muted" style="font-size:10.5px">${esc(sub)}</div></div><div style="font-size:16px;font-weight:800;color:${color}">${esc(fmt(pt.value))}</div>`;
+  }
+  showIdx(series.length - 1);
+  container.querySelectorAll(`[data-${idPrefix}idx]`).forEach(g => {
+    const handler = () => showIdx(g.dataset[idPrefix + 'idx']);
+    g.addEventListener('click', handler);
+    g.addEventListener('mouseenter', handler);
+    g.addEventListener('touchstart', handler, { passive: true });
+  });
+}
+
+function openBodyMetricHistorySheet(metricKey){
+  const meta = BODY_METRIC_META[metricKey] || { label: metricKey, unit: '', dec: 1, color: '#4E8C69', lowerGood: true };
+  const series = getBodyMetricSeries(metricKey);
+  const fmt = v => v.toFixed(meta.dec) + (meta.unit ? (meta.unit.startsWith(' ') ? meta.unit : meta.unit) : '');
+
+  if(!series.length){
+    openSheet(meta.label, 'Metric History', `<div class="empty-state-box">No readings logged for ${esc(meta.label)} yet.</div>`);
+    return;
+  }
+
+  const latest = series[series.length - 1];
+  const first = series[0];
+  const net = latest.value - first.value;
+  const vals = series.map(p => p.value);
+  const minV = Math.min.apply(null, vals);
+  const maxV = Math.max.apply(null, vals);
+  const hasTwo = series.length >= 2;
+
+  const htmlSheet = `
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px">
+      <div>
+        <div style="font-size:26px;font-weight:800;color:var(--ink)">${esc(fmt(latest.value))}</div>
+        <div class="muted" style="font-size:11.5px">Latest · ${esc(latest.date)}${latest.label ? ' (' + esc(latest.label) + ')' : ''}</div>
+      </div>
+      ${hasTwo ? `<div class="pill" style="background:${(meta.lowerGood ? net <= 0 : net >= 0) ? '#EAF3EE' : '#FAEEE9'};color:${(meta.lowerGood ? net <= 0 : net >= 0) ? '#4E8C69' : '#C26D4F'}">${net>=0?'+':''}${esc(fmt(net))} net</div>` : ''}
+    </div>
+
+    <div class="trend-stats-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:10px">
+      <div class="trend-stat-box"><span>Earliest</span><b>${esc(fmt(first.value))}</b></div>
+      <div class="trend-stat-box"><span>Min</span><b>${esc(fmt(minV))}</b></div>
+      <div class="trend-stat-box"><span>Max</span><b>${esc(fmt(maxV))}</b></div>
+    </div>
+
+    ${hasTwo ? `
+      <div class="trend-readout" id="mhReadout"></div>
+      <div class="trend-chart-wrap" id="mhChartWrap" style="margin-bottom:12px">
+        ${buildInteractiveTrendSVG(series, { color: meta.color, unit: meta.unit, dec: meta.dec, idPrefix: 'mh' })}
+      </div>
+    ` : `
+      <div class="empty-state-box" style="margin:8px 0 12px;font-size:12px">Log at least 2 weigh-ins to see your ${esc(meta.label)} trend chart over time.</div>
+    `}
+
+    <div class="eyebrow" style="margin:6px 0">History (Newest First)</div>
+    <div class="mh-list">
+      ${series.slice().reverse().map((pt, idx, rev) => {
+        const prev = rev[idx + 1] || null;
+        const delta = prev ? (pt.value - prev.value) : null;
+        const good = delta === null ? true : (meta.lowerGood ? delta <= 0 : delta >= 0);
+        return `<div class="mh-row">
+          <div>
+            <div style="font-weight:700;color:var(--ink)">${esc(pt.date)}</div>
+            ${pt.label ? `<div class="muted" style="font-size:10.5px">${esc(pt.label)}</div>` : ''}
+          </div>
+          <div style="text-align:right">
+            <div style="font-weight:800;color:var(--ink)">${esc(fmt(pt.value))}</div>
+            ${delta !== null ? `<div style="font-size:10.5px;font-weight:700;color:${good?'#4E8C69':'#C26D4F'}">${delta>=0?'+':''}${esc(fmt(delta))}</div>` : `<div class="muted" style="font-size:10px">Baseline</div>`}
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+  `;
+
+  openSheet(meta.label, `History · ${series.length} reading${series.length===1?'':'s'}`, htmlSheet);
+  if(hasTwo){
+    wireInteractiveTrendChart(
+      document.getElementById('mhChartWrap'),
+      series,
+      document.getElementById('mhReadout'),
+      { color: meta.color, unit: meta.unit, dec: meta.dec, idPrefix: 'mh' }
+    );
+  }
+}
+
+function renderBodyTrendsCard(){
+  const selKey = state.trendMetric || 'weight';
+  const tf = state.trendTimeframe || '30D';
+  const mDef = TREND_METRICS.find(m => m.key === selKey) || TREND_METRICS[0];
+  const fullSeries = mDef.kind === 'food' ? getFoodMetricSeries(mDef.key) : getBodyMetricSeries(mDef.key);
+  const series = filterSeriesByTimeframe(fullSeries, tf);
+  const target = (mDef.targetKey && state.profile && state.profile.targets) ? Number(state.profile.targets[mDef.targetKey]) : null;
+
+  const vals = series.map(p => p.value);
+  const latestV = vals.length ? vals[vals.length - 1] : null;
+  const avgV = vals.length ? (vals.reduce((a, b) => a + b, 0) / vals.length) : null;
+  const minV = vals.length ? Math.min.apply(null, vals) : null;
+  const maxV = vals.length ? Math.max.apply(null, vals) : null;
+  const fmt = v => v === null ? '—' : (v.toFixed(mDef.dec) + (mDef.unit ? (mDef.unit.startsWith(' ') ? mDef.unit : ' ' + mDef.unit) : ''));
+
+  return `
+    <div class="card">
+      <div class="card-h">
+        <div>
+          <div class="card-title">Trends &amp; Progress</div>
+          <div class="muted">Tap any point on the chart for exact details</div>
+        </div>
+        <span class="pill sage">${series.length} pt${series.length===1?'':'s'}</span>
+      </div>
+      <div class="trend-pills" id="trendMetricPills">
+        ${TREND_METRICS.map(m => `<button type="button" class="trend-pill ${m.key===mDef.key?'active':''}" data-tmetric="${m.key}">${esc(m.label)}</button>`).join('')}
+      </div>
+      <div class="trend-tf-row" id="trendTfRow">
+        ${['7D','14D','30D','ALL'].map(k => `<button type="button" class="trend-tf ${tf===k?'active':''}" data-ttf="${k}">${k==='ALL'?'All':k}</button>`).join('')}
+      </div>
+      ${series.length ? `<div class="trend-readout" id="trendReadout"></div>` : ''}
+      <div class="trend-chart-wrap" id="trendChartWrap">
+        ${buildInteractiveTrendSVG(series, { color: mDef.color, unit: mDef.unit, dec: mDef.dec, target, idPrefix: 'tr' })}
+      </div>
+      ${series.length ? `
+        <div class="trend-stats-grid">
+          <div class="trend-stat-box"><span>Latest</span><b>${esc(fmt(latestV))}</b></div>
+          <div class="trend-stat-box"><span>Avg</span><b>${esc(fmt(avgV))}</b></div>
+          <div class="trend-stat-box"><span>Min</span><b>${esc(fmt(minV))}</b></div>
+          <div class="trend-stat-box"><span>Max</span><b>${esc(fmt(maxV))}</b></div>
+        </div>
+      ` : ''}
+    </div>
+  `;
+}
+
 function renderBody(){
+  const bodyEl = document.getElementById('bodyContent');
+  if(!bodyEl) return;
+  const subTab = state.bodySubTab === 'trends' ? 'trends' : 'overview';
+  const subNav = `<div class="seg" style="margin-bottom:10px">
+    <button type="button" id="bodySubOverview" class="${subTab==='overview'?'active':''}">Overview</button>
+    <button type="button" id="bodySubTrends" class="${subTab==='trends'?'active':''}">Trends</button>
+  </div>`;
+
+  function wireSubNav(){
+    const o = document.getElementById('bodySubOverview');
+    const t = document.getElementById('bodySubTrends');
+    if(o) o.addEventListener('click', () => { state.bodySubTab = 'overview'; renderBody(); });
+    if(t) t.addEventListener('click', () => { state.bodySubTab = 'trends'; renderBody(); });
+  }
+
+  if(subTab === 'trends'){
+    bodyEl.innerHTML = subNav + renderBodyTrendsCard();
+    wireSubNav();
+    bodyEl.querySelectorAll('[data-tmetric]').forEach(b => b.addEventListener('click', () => {
+      state.trendMetric = b.dataset.tmetric; renderBody();
+    }));
+    bodyEl.querySelectorAll('[data-ttf]').forEach(b => b.addEventListener('click', () => {
+      state.trendTimeframe = b.dataset.ttf; renderBody();
+    }));
+    const mDef = TREND_METRICS.find(m => m.key === (state.trendMetric || 'weight')) || TREND_METRICS[0];
+    const tf = state.trendTimeframe || '30D';
+    const fullSeries = mDef.kind === 'food' ? getFoodMetricSeries(mDef.key) : getBodyMetricSeries(mDef.key);
+    const series = filterSeriesByTimeframe(fullSeries, tf);
+    const target = (mDef.targetKey && state.profile && state.profile.targets) ? Number(state.profile.targets[mDef.targetKey]) : null;
+    wireInteractiveTrendChart(
+      document.getElementById('trendChartWrap'),
+      series,
+      document.getElementById('trendReadout'),
+      { color: mDef.color, unit: mDef.unit, dec: mDef.dec, target, idPrefix: 'tr' }
+    );
+    return;
+  }
+
   if(!Array.isArray(state.weighIns) || state.weighIns.length === 0){
     const isMaleE = state.profile.sex !== 'female';
-    document.getElementById('bodyContent').innerHTML = `
+    bodyEl.innerHTML = subNav + `
       <div class="card">
         <div class="card-h">
           <div>
@@ -3355,6 +3747,7 @@ function renderBody(){
           <input class="input" id="ageInput" type="number" inputmode="numeric" min="14" max="99" value="${state.profile.age || ''}" placeholder="Age" aria-label="Age">
         </div>
       </div>`;
+    wireSubNav();
     const b1 = document.getElementById('bodyLogWeightBtn');
     const b2 = document.getElementById('bodyLogWeightBtn2');
     if(b1) b1.addEventListener('click', openLogWeighInSheet);
@@ -3369,6 +3762,7 @@ function renderBody(){
     if(ai) ai.addEventListener('change', e => { state.profile.age = Math.max(14, Number(e.target.value)||30); saveProfile(); renderBody(); });
     return;
   }
+
   const latest = state.weighIns[state.weighIns.length - 1];
   const base = (state.weighIns && state.weighIns[0]) || latest;
   const safeW = Math.max(1, Number(latest.weight) || 70);
@@ -3381,34 +3775,34 @@ function renderBody(){
   const wDelta = latest.weight - base.weight;
   const leanToFat = latest.fatMass > 0 ? (latest.ffm / latest.fatMass) : 0;
 
-  // Color system: Green #4E8C69 | Amber #C58B2B | Terra #C26D4F | Slate #4A7C9B
+  // All 23 circular metrics are now clickable to open history modal
   const metrics = [
-    { lbl:'Weight', val:latest.weight.toFixed(1)+'kg', pct:Math.min(1, idealWt/latest.weight), status:(latest.weight<=idealWt*1.1?'Good':'Target'), color:'#4A7C9B' },
-    { lbl:'BMI', val:bmiCalc.toFixed(1), pct:Math.min(1, bmiCalc/35), status:(bmiCalc<25?'Healthy':bmiCalc<30?'Elevated':'High'), color:(bmiCalc<25?'#4E8C69':bmiCalc<30?'#C58B2B':'#C26D4F') },
-    { lbl:'Body Fat %', val:latest.bodyFat.toFixed(1)+'%', pct:latest.bodyFat/40, status:(latest.bodyFat<(isMale?20:28)?'Healthy':latest.bodyFat<(isMale?25:32)?'Amber':'High'), color:(latest.bodyFat<(isMale?20:28)?'#4E8C69':latest.bodyFat<(isMale?25:32)?'#C58B2B':'#C26D4F') },
-    { lbl:'Fat Mass', val:latest.fatMass.toFixed(1)+'kg', pct:latest.fatMass/40, status:'Track', color:'#C26D4F' },
-    { lbl:'Subq. Fat %', val:latest.subqFat.toFixed(1)+'%', pct:latest.subqFat/35, status:(latest.subqFat<(isMale?20:28)?'Good':'Watch'), color:(latest.subqFat<(isMale?20:28)?'#4E8C69':'#C58B2B') },
-    { lbl:'Visceral Fat', val:latest.visceralFat.toFixed(0), pct:latest.visceralFat/20, status:(latest.visceralFat<=9?'Healthy':latest.visceralFat<=14?'Borderline':'High'), color:(latest.visceralFat<=9?'#4E8C69':latest.visceralFat<=14?'#C58B2B':'#C26D4F') },
-    { lbl:'Muscle %', val:latest.musclePct.toFixed(1)+'%', pct:latest.musclePct/100, status:'Good', color:'#4E8C69' },
-    { lbl:'Muscle Mass', val:latest.muscleMass.toFixed(1)+'kg', pct:latest.muscleMass/90, status:'Solid', color:'#4E8C69' },
-    { lbl:'Skel. Muscle', val:latest.skelPct.toFixed(1)+'%', pct:latest.skelPct/60, status:(latest.skelPct>=(isMale?45:38)?'Good':'Build'), color:'#4E8C69' },
-    { lbl:'Skel. Mass', val:latest.skelMass.toFixed(1)+'kg', pct:latest.skelMass/60, status:'Solid', color:'#4E8C69' },
-    { lbl:'Bone %', val:latest.bonePct.toFixed(1)+'%', pct:latest.bonePct/5, status:'Normal', color:'#4A7C9B' },
-    { lbl:'Bone Mass', val:latest.boneMass.toFixed(2)+'kg', pct:latest.boneMass/4.5, status:'Healthy', color:'#4E8C69' },
-    { lbl:'Fat-Free Mass', val:latest.ffm.toFixed(1)+'kg', pct:latest.ffm/95, status:'Strong', color:'#4E8C69' },
-    { lbl:'Body Water %', val:latest.waterPct.toFixed(1)+'%', pct:latest.waterPct/70, status:(latest.waterPct>=(isMale?55:50)?'Good':'Low-Mid'), color:(latest.waterPct>=(isMale?55:50)?'#4E8C69':'#C58B2B') },
-    { lbl:'Water Mass', val:latest.waterMass.toFixed(1)+'kg', pct:latest.waterMass/70, status:'Ref', color:'#4A7C9B' },
-    { lbl:'Protein %', val:latest.proteinPct.toFixed(1)+'%', pct:latest.proteinPct/22, status:(latest.proteinPct>=16?'Good':'Low'), color:(latest.proteinPct>=16?'#4E8C69':'#C58B2B') },
-    { lbl:'Protein Mass', val:latest.proteinMass.toFixed(1)+'kg', pct:latest.proteinMass/22, status:'Ref', color:'#4A7C9B' },
-    { lbl:'Metabolic Age', val:String(latest.metAge), pct:Math.max(0.2, 1 - Math.abs(latest.metAge - (state.profile.age||32))/20), status:(latest.metAge<=(state.profile.age||32)?'On Pace':'Higher'), color:(latest.metAge<=(state.profile.age||32)?'#4E8C69':'#C58B2B') },
-    { lbl:'BMR (kcal)', val:String(latest.bmr), pct:latest.bmr/2400, status:'Daily', color:'#4A7C9B' },
-    { lbl:'Fat-Free %', val:leanPct.toFixed(1)+'%', pct:leanPct/100, status:'Lean', color:'#4E8C69' },
-    { lbl:'Lean : Fat', val:leanToFat.toFixed(2)+'x', pct:Math.min(1, leanToFat/4), status:(leanToFat>=3?'Strong':'Build'), color:(leanToFat>=3?'#4E8C69':'#4A7C9B') },
-    { lbl:'Est. Ideal Wt', val:idealWt.toFixed(1)+'kg', pct:0.8, status:'BMI 22.5', color:'#4A7C9B' },
-    { lbl:'Since Base', val:(wDelta>0?'+':'')+wDelta.toFixed(1)+'kg', pct:0.75, status:(wDelta<=0?'Down':'Up'), color:(wDelta<=0?'#4E8C69':'#C26D4F') }
+    { key:'weight',      lbl:'Weight',        val:latest.weight.toFixed(1)+'kg', pct:Math.min(1, idealWt/latest.weight), status:(latest.weight<=idealWt*1.1?'Good':'Target'), color:'#4A7C9B' },
+    { key:'bmi',         lbl:'BMI',           val:bmiCalc.toFixed(1), pct:Math.min(1, bmiCalc/35), status:(bmiCalc<25?'Healthy':bmiCalc<30?'Elevated':'High'), color:(bmiCalc<25?'#4E8C69':bmiCalc<30?'#C58B2B':'#C26D4F') },
+    { key:'bodyFat',     lbl:'Body Fat %',    val:latest.bodyFat.toFixed(1)+'%', pct:latest.bodyFat/40, status:(latest.bodyFat<(isMale?20:28)?'Healthy':latest.bodyFat<(isMale?25:32)?'Amber':'High'), color:(latest.bodyFat<(isMale?20:28)?'#4E8C69':latest.bodyFat<(isMale?25:32)?'#C58B2B':'#C26D4F') },
+    { key:'fatMass',     lbl:'Fat Mass',      val:latest.fatMass.toFixed(1)+'kg', pct:latest.fatMass/40, status:'Track', color:'#C26D4F' },
+    { key:'subqFat',     lbl:'Subq. Fat %',   val:latest.subqFat.toFixed(1)+'%', pct:latest.subqFat/35, status:(latest.subqFat<(isMale?20:28)?'Good':'Watch'), color:(latest.subqFat<(isMale?20:28)?'#4E8C69':'#C58B2B') },
+    { key:'visceralFat', lbl:'Visceral Fat',  val:latest.visceralFat.toFixed(0), pct:latest.visceralFat/20, status:(latest.visceralFat<=9?'Healthy':latest.visceralFat<=14?'Borderline':'High'), color:(latest.visceralFat<=9?'#4E8C69':latest.visceralFat<=14?'#C58B2B':'#C26D4F') },
+    { key:'musclePct',   lbl:'Muscle %',      val:latest.musclePct.toFixed(1)+'%', pct:latest.musclePct/100, status:'Good', color:'#4E8C69' },
+    { key:'muscleMass',  lbl:'Muscle Mass',   val:latest.muscleMass.toFixed(1)+'kg', pct:latest.muscleMass/90, status:'Solid', color:'#4E8C69' },
+    { key:'skelPct',     lbl:'Skel. Muscle',  val:latest.skelPct.toFixed(1)+'%', pct:latest.skelPct/60, status:(latest.skelPct>=(isMale?45:38)?'Good':'Build'), color:'#4E8C69' },
+    { key:'skelMass',    lbl:'Skel. Mass',    val:latest.skelMass.toFixed(1)+'kg', pct:latest.skelMass/60, status:'Solid', color:'#4E8C69' },
+    { key:'bonePct',     lbl:'Bone %',        val:latest.bonePct.toFixed(1)+'%', pct:latest.bonePct/5, status:'Normal', color:'#4A7C9B' },
+    { key:'boneMass',    lbl:'Bone Mass',     val:latest.boneMass.toFixed(2)+'kg', pct:latest.boneMass/4.5, status:'Healthy', color:'#4E8C69' },
+    { key:'ffm',         lbl:'Fat-Free Mass', val:latest.ffm.toFixed(1)+'kg', pct:latest.ffm/95, status:'Strong', color:'#4E8C69' },
+    { key:'waterPct',    lbl:'Body Water %',  val:latest.waterPct.toFixed(1)+'%', pct:latest.waterPct/70, status:(latest.waterPct>=(isMale?55:50)?'Good':'Low-Mid'), color:(latest.waterPct>=(isMale?55:50)?'#4E8C69':'#C58B2B') },
+    { key:'waterMass',   lbl:'Water Mass',    val:latest.waterMass.toFixed(1)+'kg', pct:latest.waterMass/70, status:'Ref', color:'#4A7C9B' },
+    { key:'proteinPct',  lbl:'Protein %',     val:latest.proteinPct.toFixed(1)+'%', pct:latest.proteinPct/22, status:(latest.proteinPct>=16?'Good':'Low'), color:(latest.proteinPct>=16?'#4E8C69':'#C58B2B') },
+    { key:'proteinMass', lbl:'Protein Mass',  val:latest.proteinMass.toFixed(1)+'kg', pct:latest.proteinMass/22, status:'Ref', color:'#4A7C9B' },
+    { key:'metAge',      lbl:'Metabolic Age', val:String(latest.metAge), pct:Math.max(0.2, 1 - Math.abs(latest.metAge - (state.profile.age||32))/20), status:(latest.metAge<=(state.profile.age||32)?'On Pace':'Higher'), color:(latest.metAge<=(state.profile.age||32)?'#4E8C69':'#C58B2B') },
+    { key:'bmr',         lbl:'BMR (kcal)',    val:String(latest.bmr), pct:latest.bmr/2400, status:'Daily', color:'#4A7C9B' },
+    { key:'leanPct',     lbl:'Fat-Free %',    val:leanPct.toFixed(1)+'%', pct:leanPct/100, status:'Lean', color:'#4E8C69' },
+    { key:'leanToFat',   lbl:'Lean : Fat',    val:leanToFat.toFixed(2)+'x', pct:Math.min(1, leanToFat/4), status:(leanToFat>=3?'Strong':'Build'), color:(leanToFat>=3?'#4E8C69':'#4A7C9B') },
+    { key:'idealWt',     lbl:'Est. Ideal Wt', val:idealWt.toFixed(1)+'kg', pct:0.8, status:'BMI 22.5', color:'#4A7C9B' },
+    { key:'sinceBase',   lbl:'Since Base',    val:(wDelta>0?'+':'')+wDelta.toFixed(1)+'kg', pct:0.75, status:(wDelta<=0?'Down':'Up'), color:(wDelta<=0?'#4E8C69':'#C26D4F') }
   ];
 
-  document.getElementById('bodyContent').innerHTML = `
+  bodyEl.innerHTML = subNav + `
     <div class="card">
       <div class="card-h">
         <div>
@@ -3434,13 +3828,13 @@ function renderBody(){
         <div style="width:${fatPctBar.toFixed(1)}%;background:var(--terra)"></div>
       </div>
       ${sparklineSVG(state.weighIns.map(w => w.weight), '#4E8C69', '#4E8C69')}
-      <div style="font-size:10.5px;color:var(--ink-3)">Height ~${state.profile.heightCm} cm (derived from Renpho BMI). All 23 metrics in kg.</div>
+      <div style="font-size:10.5px;color:var(--ink-3);margin-top:4px">Height ~${state.profile.heightCm} cm · Tap any metric below to view history</div>
     </div>
 
     <div class="metric-grid">
       ${metrics.map(m => {
         const bg = m.color==='#4E8C69'?'#EAF3EE':m.color==='#C58B2B'?'#FDF5E6':m.color==='#C26D4F'?'#FAEEE9':'#EAF1F6';
-        return `<div class="metric-tile">
+        return `<div class="metric-tile clickable" role="button" tabindex="0" data-metric-key="${m.key}" aria-label="View ${esc(m.lbl)} history">
           <div class="mt-ring">
             ${ringSVG(m.pct, 54, 4.5, m.color, '#EFECE6')}
             <div class="mt-center">${esc(m.val)}</div>
@@ -3459,21 +3853,24 @@ function renderBody(){
             <div class="meal-name">${esc(w.date)} · ${esc(w.label||'Weigh-in')}</div>
             <div class="meal-meta">BF ${w.bodyFat}% · Muscle ${w.musclePct}% · Visceral ${w.visceralFat}</div>
           </div>
-          <b style="font-size:13.5px;color:var(--forest)">${w.weight.toFixed(1)} kg</b>
+          <div style="font-weight:800;font-size:14px">${w.weight.toFixed(1)} kg</div>
         </div>
       `).join('')}
     </div>
   `;
 
+  wireSubNav();
+  bodyEl.querySelectorAll('[data-metric-key]').forEach(tile => {
+    const open = () => openBodyMetricHistorySheet(tile.dataset.metricKey);
+    tile.addEventListener('click', open);
+    tile.addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); open(); } });
+  });
+
   document.getElementById('bodyLogWeightBtn').addEventListener('click', openLogWeighInSheet);
-  document.getElementById('sexMale').addEventListener('click', () => { state.profile.sex='male'; saveProfile(); renderBody(); });
-  document.getElementById('sexFemale').addEventListener('click', () => { state.profile.sex='female'; saveProfile(); renderBody(); });
-  document.getElementById('heightInput').addEventListener('change', e => {
-    const v = Number(e.target.value); if(v >= 130 && v <= 220){ state.profile.heightCm = v; saveProfile(); renderBody(); }
-  });
-  document.getElementById('ageInput').addEventListener('change', e => {
-    const v = Number(e.target.value); state.profile.age = v > 0 ? v : null; saveProfile(); renderBody();
-  });
+  document.getElementById('sexMale').addEventListener('click', () => { state.profile.sex = 'male'; saveProfile(); renderBody(); });
+  document.getElementById('sexFemale').addEventListener('click', () => { state.profile.sex = 'female'; saveProfile(); renderBody(); });
+  document.getElementById('heightInput').addEventListener('change', e => { state.profile.heightCm = Math.max(130, Number(e.target.value)||180); saveProfile(); renderBody(); });
+  document.getElementById('ageInput').addEventListener('change', e => { state.profile.age = Math.max(14, Number(e.target.value)||32); saveProfile(); renderBody(); });
 }
 
 // ============================================================
